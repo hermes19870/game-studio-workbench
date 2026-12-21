@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>汉字守城 V2 · 水墨肉鸽合成塔防</title>
+<style>
+  :root {
+    --paper: #f4edde;
+    --paper-deep: #e7dcc6;
+    --ink: #1c1917;
+    --ink-soft: #57534e;
+    --seal: #b91c1c;
+    --gold: #b45309;
+    --border: #3f3a36;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    background: radial-gradient(circle at 50% 20%, #ede3cf 0%, #dcd0b8 100%);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  /* 顶部 HUD */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #faf5ea;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    box-shadow: 0 3px 10px rgba(28,25,23,.08);
+    flex-shrink: 0;
+  }
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .stat-gold { color: var(--gold); }
+  .stat-hp.danger { color: var(--seal); animation: pulse .7s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
+  .top-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mini-btn {
+    background: #efe6d4;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    cursor: pointer;
+    position: relative;
+  }
+  .mini-btn.active { background: var(--ink); color: #faf5ea; }
+  .red-dot {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #dc2626;
+    border: 1.5px solid #fff;
+    display: none;
+  }
+  .red-dot.show { display: block; }
+
+  /* 增益条 */
+  .buff-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding: 0 2px;
+    min-height: 18px;
+    flex-shrink: 0;
+  }
+  .buff-tags { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+  .buff-tag {
+    background: rgba(180, 83, 9, 0.12);
+    border: 1px solid rgba(180, 83, 9, 0.35);
+    color: #92400e;
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* 战场 Canvas 容器 */
+  .canvas-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    background: var(--paper);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(28,25,23,.14);
+    touch-action: none;
+    display: block;
+  }
+
+  /* 底部操作栏 */
+  .controls {
+    display: grid;
+    grid-template-columns: 1.15fr 1.15fr 1.15fr 0.85fr;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .act-btn {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.15;
+    position: relative;
+    overflow: hidden;
+    transition: transform .08s, filter .12s;
+  }
+  .act-btn:active { transform: scale(.96); }
+  .act-btn small { font-size: 10px; font-weight: 600; opacity: .9; }
+  .btn-draw { background: #1c1917; color: #f7f1e3; }
+  .btn-draw3 { background: #3f2e21; color: #fef3c7; }
+  .btn-thunder { background: #7f1d1d; color: #fef2f2; border-color: #450a0a; }
+  .btn-thunder.ready {
+    background: #dc2626;
+    box-shadow: 0 0 12px rgba(220, 38, 38, .55);
+  }
+  .thunder-fill {
+    position: absolute;
+    left: 0; bottom: 0; top: 0;
+    background: rgba(251, 191, 36, 0.28);
+    width: 0%;
+    pointer-events: none;
+    transition: width .2s;
+  }
+  .btn-melt {
+    background: #f5ede0;
+    color: #57534e;
+    border-style: dashed;
+  }
+  .btn-melt.drag-over {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #d97706;
+    border-style: solid;
+    transform: scale(1.04);
+  }
+
+  /* 弹窗系统 */
+  .mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 17, 15, .76);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .mask.show { display: flex; }
+  .dialog {
+    width: 100%;
+    max-width: 360px;
+    max-height: 86dvh;
+    background: #f7f1e3;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 16px 40px rgba(0,0,0,.45);
+    overflow-y: auto;
+  }
+  .dialog h3 {
+    text-align: center;
+    font-size: 18px;
+    font-family: "Kaiti", "STKaiti", serif;
+    letter-spacing: 1px;
+    border-bottom: 1.5px dashed #b8aa93;
+    padding-bottom: 8px;
+  }
+  .perk-card {
+    background: #fffdf8;
+    border: 2px solid #44403c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: .12s;
+  }
+  .perk-card:hover { border-color: var(--seal); background: #fff7ed; }
+  .perk-title { font-size: 14px; font-weight: 800; color: var(--ink); display: flex; justify-content: space-between; }
+  .perk-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+  .perk-tag { font-size: 10px; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 99px; border: 1px solid #f59e0b; }
+  .dlg-btn {
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 10px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .dlg-btn.primary { background: var(--ink); color: #f7f1e3; }
+  .dlg-btn.gold { background: #d97706; color: #fff; border-color: #92400e; }
+  .dlg-btn.soft { background: #e7decb; color: var(--ink); }
+
+  /* 图鉴网格 */
+  .codex-sec { font-size: 12px; font-weight: 800; color: var(--seal); margin-top: 4px; }
+  .codex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .codex-item {
+    background: #fffdf8;
+    border: 1.5px solid #c7bba4;
+    border-radius: 8px;
+    padding: 7px 8px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .codex-item.unlocked { border-color: #78716c; }
+  .codex-item.locked { opacity: .62; background: #eee6d6; }
+  .codex-head { display: flex; align-items: baseline; gap: 5px; }
+  .codex-ch { font-family: "Kaiti", "STKaiti", serif; font-size: 22px; font-weight: 900; }
+  .codex-formula { font-size: 11px; color: #57534e; font-weight: 700; }
+  .codex-skill { font-size: 11px; color: #44403c; line-height: 1.25; }
+  .seal-mark {
+    position: absolute;
+    top: 5px; right: 5px;
+    border: 1.5px solid var(--seal);
+    color: var(--seal);
+    font-size: 9px;
+    font-weight: 900;
+    padding: 0 3px;
+    border-radius: 3px;
+    transform: rotate(-10deg);
+    font-family: "Kaiti", "STKaiti", serif;
+  }
+  .enemy-guide {
+    background: #efe6d4;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11px;
+    line-height: 1.55;
+    color: #44403c;
+  }
+
+  /* Toast 提示 */
+  .toast-bar {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(28, 25, 23, 0.92);
+    color: #fef3c7;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0;
+    transition: .2s;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .toast-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 顶部 HUD -->
+  <div class="topbar">
+    <div class="stats">
+      <span id="waveText">第 1/10 波</span>
+      <span class="stat-gold" id="goldText">💰 70</span>
+      <span class="stat-hp" id="hpText">🏯 100</span>
+    </div>
+    <div class="top-btns">
+      <button class="mini-btn" id="btnSpeed" onclick="toggleSpeed()">1x</button>
+      <button class="mini-btn" id="btnMute" onclick="toggleMute()">🔊</button>
+      <button class="mini-btn" id="btnPause" onclick="togglePause()">⏸</button>
+      <button class="mini-btn" id="btnCodex" onclick="openCodex()">📖图鉴<span class="red-dot" id="codexDot"></span></button>
+    </div>
+  </div>
+
+  <!-- 实时流派增益与水火联动提示条 -->
+  <div class="buff-strip">
+    <div class="buff-tags" id="buffTags">
+      <span class="buff-tag">水+火触发【蒸】</span>
+    </div>
+    <span id="waveHint" style="font-weight:700;color:#78716c;">拖【木】合【林】</span>
+  </div>
+
+  <!-- 主画布 -->
+  <div class="canvas-wrap">
+    <canvas id="game"></canvas>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="controls">
+    <button class="act-btn btn-draw" id="btnDraw" onclick="drawUnits(1)">
+      <span>🖌️ 抽字</span>
+      <small>💰20</small>
+    </button>
+    <button class="act-btn btn-draw3" id="btnDraw3" onclick="drawUnits(3)">
+      <span>📜 连抽3字</span>
+      <small>💰55</small>
+    </button>
+    <button class="act-btn btn-thunder" id="btnThunder" onclick="castThunder()">
+      <div class="thunder-fill" id="thunderFill"></div>
+      <span style="position:relative;">⚡ 神字【雷】</span>
+      <small style="position:relative;" id="thunderSub">蓄力 0%</small>
+    </button>
+    <button class="act-btn btn-melt" id="btnMelt" onclick="showToast('拖动多余汉字到此处熔炼返金')">
+      <span>🔥 熔炼</span>
+      <small>拖入返金</small>
+    </button>
+  </div>
+</div>
+
+<div class="toast-bar" id="toast"></div>
+
+<!-- 肉鸽流派三选一弹窗 -->
+<div class="mask" id="rogueMask">
+  <div class="dialog">
+    <h3 id="rogueTitle">✨ 第 1 波大捷 · 流派择策</h3>
+    <div id="perkList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button class="dlg-btn soft" onclick="refreshPerks()">🔄 换一批策论（免费刷新）</button>
+  </div>
+</div>
+
+<!-- 水墨合字图鉴弹窗 -->
+<div class="mask" id="codexMask" onclick="if(event.target===this) closeCodex()">
+  <div class="dialog">
+    <h3>📖 水墨合字图鉴 <span id="codexCount" style="font-size:13px;color:#b45309;"></span></h3>
+    <div style="font-size:11px;color:#57534e;text-align:center;">每次首次合出新字自动盖朱红印并奖励 <b>+15 军饷</b>！</div>
+    <div class="codex-sec">【三阶终极神字】质变清屏</div>
+    <div class="codex-grid" id="codexT3"></div>
+    <div class="codex-sec">【二阶成型兵种】流派核心</div>
+    <div class="codex-grid" id="codexT2"></div>
+    <div class="codex-sec">【战场机制与妖魔】</div>
+    <div class="enemy-guide">
+      • <b>字韵联动【蒸】</b>：被【水/沝/淼】减速的敌人受到火系伤害时，炸出红字【蒸】额外范围爆伤！<br>
+      • <b>【影】</b>高速蛇形突进，怕减速与连射；<b>【甲】</b>自带50%减伤，怕【金/明/剑】破甲与暴击；<br>
+      • <b>【蛊】</b>死后分裂 3 只小【虫】，怕【炎/焚/烬】群爆；<b>【魔/煞/渊】</b>Boss 会泼墨封印格子，快速点击 3 下即可擦除！
+    </div>
+    <button class="dlg-btn primary" onclick="closeCodex()">返回战场</button>
+  </div>
+</div>
+
+<!-- 结算 / 通关弹窗 -->
+<div class="mask" id="endMask">
+  <div class="dialog">
+    <h3 id="endTitle">🏯 城门失守</h3>
+    <div id="endStats" style="font-size:13px;color:#44403c;text-align:center;line-height:1.7;"></div>
+    <button class="dlg-btn gold" id="endAction1"></button>
+    <button class="dlg-btn primary" onclick="resetGame()">🔄 重新开局</button>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 1. 画布初始化（390x540 逻辑坐标系 + HiDPI 锐利渲染）
+// =========================================================
+const W = 390, H = 540;
+const WALL_Y = 342;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const dpr = Math.min(window.devicePixelRatio || 2, 3);
+canvas.width = W * dpr;
+canvas.height = H * dpr;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+// 2x4 阵地格子
+const SLOTS = [];
+const SLOT_W = 82, SLOT_H = 72, GAP_X = 10, GAP_Y = 14;
+const START_X = (W - (SLOT_W * 4 + GAP_X * 3)) / 2;
+const START_Y = 368;
+for (let r = 0; r < 2; r++) {
+  for (let c = 0; c < 4; c++) {
+    SLOTS.push({
+      id: r * 4 + c,
+      x: START_X + c * (SLOT_W + GAP_X) + SLOT_W / 2,
+      y: START_Y + r * (SLOT_H + GAP_Y) + SLOT_H / 2,
+      w: SLOT_W,
+      h: SLOT_H,
+      unit: null,
+      inkSeal: 0 // Boss 泼墨封印层数（需要点击擦除，满值3）
+    });
+  }
+}
+
+// =========================================================
+// 2. WebAudio 程序合成水墨音效（木鱼 / 古筝 / 蒸汽 / 印章）
+// =========================================================
+let audioCtx = null;
+let muted = false;
+
+function ensureAudio() {
+  if (muted) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, endFreq, dur, type = 'sine', vol = 0.12, delay = 0) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const now = ac.currentTime + delay;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + dur);
+}
+
+function playNoise(dur = 0.15, vol = 0.12, highpass = 1200) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const len = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = highpass;
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(vol, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ac.destination);
+  src.start();
+}
+
+const SFX = {
+  draw: () => playTone(380, 620, 0.08, 'triangle', 0.11),
+  hit: () => playTone(240, 130, 0.035, 'triangle', 0.045),
+  wipe: () => playNoise(0.08, 0.09, 900),
+  steam: () => { playNoise(0.22, 0.15, 2200); playTone(520, 260, 0.16, 'sine', 0.08); },
+  merge2: () => {
+    playTone(392, 392, 0.14, 'triangle', 0.12, 0);
+    playTone(523, 523, 0.16, 'triangle', 0.12, 0.06);
+    playTone(659, 784, 0.22, 'triangle', 0.13, 0.12);
+  },
+  merge3: () => {
+    playTone(130, 55, 0.35, 'sawtooth', 0.18, 0);
+    playTone(523, 523, 0.25, 'triangle', 0.14, 0.05);
+    playTone(659, 659, 0.25, 'triangle', 0.14, 0.12);
+    playTone(784, 1046, 0.4, 'sine', 0.16, 0.19);
+  },
+  thunder: () => { playNoise(0.45, 0.22, 400); playTone(160, 42, 0.42, 'sawtooth', 0.2); },
+  bossInk: () => playTone(180, 75, 0.24, 'sawtooth', 0.14),
+  hurt: () => playTone(150, 65, 0.18, 'sawtooth', 0.16)
+};
+
+// =========================================================
+// 3. 完整三阶汉字库、合成配方与流派词条
+// =========================================================
+const UNIT_STATS = {
+  // 一阶基础字 (8)
+  '木': { tier: 1, elem: 'wood', atk: 14, cd: 35, color: '#15803d', desc: '速射飞叶' },
+  '火': { tier: 1, elem: 'fire', atk: 18, cd: 44, color: '#dc2626', splash: 38, desc: '火星溅射' },
+  '水': { tier: 1, elem: 'water', atk: 12, cd: 38, color: '#0284c7', slow: 95, desc: '寒水减速' },
+  '金': { tier: 1, elem: 'metal', atk: 17, cd: 38, color: '#b45309', crit: 0.35, armorPierce: true, desc: '金芒暴击' },
+  '人': { tier: 1, elem: 'blade', atk: 13, cd: 32, color: '#1d4ed8', desc: '均衡笔锋' },
+  '刀': { tier: 1, elem: 'blade', atk: 18, cd: 36, color: '#475569', desc: '利刃直刺' },
+  '日': { tier: 1, elem: 'light', atk: 16, cd: 38, color: '#ea580c', armorBreak: 0.25, desc: '炙阳破甲' },
+  '月': { tier: 1, elem: 'light', atk: 15, cd: 34, color: '#4f46e5', armorBreak: 0.25, desc: '寒月破甲' },
+
+  // 二阶成型字 (7)
+  '林': { tier: 2, elem: 'wood', atk: 20, cd: 22, color: '#166534', multi: 2, formula: '木 + 木', desc: '双发连射' },
+  '炎': { tier: 2, elem: 'fire', atk: 34, cd: 34, color: '#991b1b', splash: 74, formula: '火 + 火', desc: '范围火爆' },
+  '沝': { tier: 2, elem: 'water', atk: 22, cd: 32, color: '#0369a1', multi: 2, slow: 145, splash: 58, formula: '水 + 水', desc: '寒波群缓' },
+  '鑫': { tier: 2, elem: 'metal', atk: 34, cd: 26, color: '#92400e', crit: 0.70, armorPierce: true, formula: '金 + 金', desc: '破甲高暴' },
+  '侠': { tier: 2, elem: 'blade', atk: 46, cd: 26, color: '#6d28d9', slashArc: true, execute: 0.35, formula: '人 + 刀', desc: '半月斩杀' },
+  '明': { tier: 2, elem: 'light', atk: 36, cd: 32, color: '#c2410c', beam: true, armorBreak: 0.50, formula: '日 + 月', desc: '贯通破甲' },
+  '焚': { tier: 2, elem: 'fire', atk: 36, cd: 30, color: '#b91c1c', multi: 2, splash: 82, formula: '木 + 火', desc: '烈焰双爆' },
+
+  // 三阶终极神字 (6)
+  '森': { tier: 3, elem: 'wood', atk: 28, cd: 19, color: '#065f46', multi: 3, bounce: 2, formula: '林 + 木', desc: '竹叶弹射雨' },
+  '焱': { tier: 3, elem: 'fire', atk: 42, cd: 34, color: '#7f1d1d', splash: 78, pool: true, formula: '炎 + 火', desc: '燃烧墨火池' },
+  '淼': { tier: 3, elem: 'water', atk: 38, cd: 54, color: '#0c4a6e', tsunami: true, slow: 180, formula: '沝 + 水', desc: '水墨洪流击退' },
+  '剑': { tier: 3, elem: 'blade', atk: 74, cd: 26, color: '#4c1d95', swordLine: true, execute: 0.40, armorPierce: true, formula: '侠 + 金', desc: '御剑穿透斩' },
+  '耀': { tier: 3, elem: 'light', atk: 88, cd: 48, color: '#a16207', skyPillar: true, armorBreak: 0.70, armorPierce: true, formula: '明 + 火', desc: '天降破甲光柱' },
+  '烬': { tier: 3, elem: 'fire', atk: 54, cd: 30, color: '#9a3412', multi: 2, splash: 85, emberMark: true, formula: '林 + 炎', desc: '连环殉爆怪海' }
+};
+
+// 合成表（双向兼容）
+const RECIPES = {};
+function addRecipe(a, b, res) {
+  RECIPES[`${a}+${b}`] = res;
+  RECIPES[`${b}+${a}`] = res;
+}
+// 二阶
+addRecipe('木', '木', '林');
+addRecipe('火', '火', '炎');
+addRecipe('水', '水', '沝');
+addRecipe('金', '金', '鑫');
+addRecipe('人', '刀', '侠');
+addRecipe('日', '月', '明');
+addRecipe('木', '火', '焚');
+// 三阶
+addRecipe('林', '木', '森');
+addRecipe('炎', '火', '焱');
+addRecipe('沝', '水', '淼');
+addRecipe('侠', '金', '剑');
+addRecipe('明', '火', '耀');
+addRecipe('林', '炎', '烬');
+// 友好兜底：焚 + 炎 / 焚 + 林 也能合出【烬】
+addRecipe('焚', '炎', '烬');
+addRecipe('焚', '林', '烬');
+
+function getMergeResult(a, b) {
+  return RECIPES[`${a}+${b}`] || null;
+}
+
+// 流派肉鸽词条
+const PERK_POOL = [
+  {
+    id: 'shockwave', tag: '合字流', title: '🌊 合字震荡',
+    desc: '每次合成汉字爆发全场墨浪，击退所有敌人、造成范围伤害并震碎 Boss 墨印！',
+    apply: () => { mods.mergeShockwave += 1; }
+  },
+  {
+    id: 'steam', tag: '水火流', title: '🔥 风助火势',
+    desc: '水火【蒸】反应伤害翻倍，且【焱】的燃烧墨池持续时间 +2 秒。',
+    apply: () => { mods.steamMult += 1.0; mods.poolDurBonus += 120; }
+  },
+  {
+    id: 'drop', tag: '暴兵流', title: '📜 以战养战',
+    desc: '击杀敌人有 12% 概率直接掉落 1 个免费基础字进空位（可叠加概率）。',
+    apply: () => { mods.killDropChance += 0.12; }
+  },
+  {
+    id: 'berserk', tag: '狂草流', title: '🩸 绝境狂草',
+    desc: '城门血量每降低 20%，全军攻速提升 25%（残血极限翻盘）。',
+    apply: () => { mods.berserkLevel += 1; }
+  },
+  {
+    id: 'tier2draw', tag: '欧皇流', title: '✨ 妙笔生花',
+    desc: '抽字时有 22% 概率直接抽出二阶成型字（如林/炎/沝/侠/焚）。',
+    apply: () => { mods.tier2Chance += 0.22; }
+  },
+  {
+    id: 'refund', tag: '经济流', title: '💰 墨宝生金',
+    desc: '每次合字返还 12 军饷，且熔炼汉字返金 +50%。',
+    apply: () => { mods.mergeRefund += 12; mods.meltMult += 0.5; }
+  },
+  {
+    id: 'power', tag: '通用强攻', title: '⚔️ 笔走龙蛇',
+    desc: '全军攻击力 +28%，全军攻速 +15%。',
+    apply: () => { mods.atkMult += 0.28; mods.spdMult += 0.15; }
+  },
+  {
+    id: 'fortress', tag: '续航保命', title: '🏯 固若金汤',
+    desc: '城门回血 40 点、上限 +20，并立即获赠 50 军饷。',
+    apply: () => { maxHp += 20; hp = Math.min(maxHp, hp + 40); gold += 50; }
+  }
+];
+
+// =========================================================
+// 4. 游戏核心状态
+// =========================================================
+let wave = 1, bestWave = Number(localStorage.getItem('hz_v2_best') || 1);
+let gold = 70, hp = 100, maxHp = 100;
+let thunderCharge = 35; // 0~100
+let speedMult = 1;
+let paused = false;
+let endlessMode = false;
+let gameState = 'playing'; // 'playing' | 'rogue' | 'gameover' | 'victory'
+let unlocked = new Set(JSON.parse(localStorage.getItem('hz_v2_codex') || '[]'));
+let codexHasNew = false;
+let totalKills = 0, totalMerges = 0, totalSteams = 0;
+
+let mods = {};
+let enemies = [], bullets = [], pools = [], wavesFX = [], beams = [], particles = [], floats = [];
+let spawnQueue = [], spawnTimer = 0;
+let shake = 0, hitstop = 0, thunderFX = 0;
+let sealBanner = null; // { ch, desc, timer } 三阶神字全屏暗幕朱印展示
+let currentPerks = [];
+let draggingSlot = null, dragPos = { x: 0, y: 0 }, dragOverMelt = false;
+let hasMergedOnce = false;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function spawnParticles(x, y, color, count = 8, speed = 3.6) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 1 + Math.random() * speed;
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      r: 2 + Math.random() * 3.2, color,
+      life: 16 + Math.floor(Math.random() * 14), maxLife: 30
+    });
+  }
+}
+
+function addFloat(text, x, y, color = '#1c1917', size = 14, big = false) {
+  floats.push({
+    text, x, y, color, size, big,
+    life: big ? 48 : 34, maxLife: big ? 48 : 34
+  });
+}
+
+function getEffectiveSpdMult() {
+  let m = mods.spdMult;
+  if (mods.berserkLevel > 0) {
+    const missingPct = Math.max(0, (maxHp - hp) / maxHp);
+    const stacks = Math.floor(missingPct / 0.20);
+    m += stacks * 0.25 * mods.berserkLevel;
+  }
+  return m;
+}
+
+function updateHUD() {
+  document.getElementById('waveText').textContent = endlessMode ? `无尽第 ${wave} 波` : `第 ${wave}/10 波`;
+  document.getElementById('goldText').textContent = `💰 ${gold}`;
+  const hpEl = document.getElementById('hpText');
+  hpEl.textContent = `🏯 ${hp}/${maxHp}`;
+  hpEl.classList.toggle('danger', hp <= maxHp * 0.3);
+
+  const pct = Math.min(100, Math.floor(thunderCharge));
+  document.getElementById('thunderFill').style.width = `${pct}%`;
+  const thBtn = document.getElementById('btnThunder');
+  thBtn.classList.toggle('ready', pct >= 100);
+  document.getElementById('thunderSub').textContent = pct >= 100 ? '点击清屏!' : `蓄力 ${pct}%`;
+
+  document.getElementById('codexDot').classList.toggle('show', codexHasNew);
+
+  // 更新增益标签
+  const tags = [];
+  if (mods.mergeShockwave) tags.push(`合字震荡×${mods.mergeShockwave}`);
+  if (mods.steamMult > 1) tags.push(`蒸伤×${mods.steamMult}`);
+  if (mods.killDropChance > 0) tags.push(`掉落${Math.round(mods.killDropChance * 100)}%`);
+  if (mods.berserkLevel > 0) {
+    const stacks = Math.floor(Math.max(0, (maxHp - hp) / maxHp) / 0.20);
+    tags.push(`狂草+${stacks * 25 * mods.berserkLevel}%`);
+  }
+  if (mods.tier2Chance > 0) tags.push(`妙笔${Math.round(mods.tier2Chance * 100)}%`);
+  if (mods.mergeRefund > 0) tags.push(`合字+${mods.mergeRefund}金`);
+  if (!tags.length) tags.push('水+火触发【蒸】');
+  document.getElementById('buffTags').innerHTML = tags.slice(0, 3).map(t => `<span class="buff-tag">${t}</span>`).join('');
+}
+
+// =========================================================
+// 5. 波次生成器（5 种机制化妖魔 + 节奏曲线）
+// =========================================================
+function buildWaveQueue(w) {
+  const q = [];
+  if (w === 1) {
+    // 前 30 秒钩子：4 只慢速妖，一拖合【林】爽推
+    for (let i = 0; i < 4; i++) q.push('妖');
+    return q;
+  }
+  if (w === 2) {
+    return ['妖', '妖', '影', '妖', '妖', '影', '妖'];
+  }
+  if (w === 3) {
+    return ['妖', '影', '甲', '妖', '影', '甲', '妖', '影', '妖'];
+  }
+  if (w === 4) {
+    // 首个 Boss 卡点：【魔】+ 护卫
+    return ['妖', '甲', '影', '蛊', '妖', '甲', '魔'];
+  }
+  if (w === 8) {
+    // 第 8 波：全屏怪海割草 + Boss【煞】
+    for (let i = 0; i < 18; i++) {
+      q.push(i % 5 === 0 ? '蛊' : (i % 3 === 0 ? '影' : '妖'));
+    }
+    q.push('甲', '煞');
+    return q;
+  }
+  if (w === 10) {
+    for (let i = 0; i < 14; i++) {
+      q.push(['妖', '影', '甲', '蛊'][i % 4]);
+    }
+    q.push('渊');
+    return q;
+  }
+  // 常规与无尽波次
+  const count = 8 + w * 2;
+  for (let i = 0; i < count; i++) {
+    const r = Math.random();
+    if (w >= 5 && r < 0.20) q.push('蛊');
+    else if (r < 0.45) q.push('甲');
+    else if (r < 0.72) q.push('影');
+    else q.push('妖');
+  }
+  if (w > 10 && w % 3 === 0) q.push(w % 6 === 0 ? '渊' : '煞');
+  return q;
+}
+
+function createEnemy(type, xOverride, yOverride) {
+  const isBoss = (type === '魔' || type === '煞' || type === '渊');
+  const scale = 1 + (wave - 1) * 0.24 + (wave > 10 ? (wave - 10) * 0.35 : 0);
+  const cfg = {
+    '妖': { hp: 30, spd: 0.56, reward: 8, dmg: 12, size: 26, color: '#1c1917' },
+    '影': { hp: 22, spd: 0.96, reward: 10, dmg: 12, size: 24, color: '#334155', zigzag: true },
+    '甲': { hp: 52, spd: 0.42, reward: 13, dmg: 16, size: 28, color: '#44403c', armored: true },
+    '蛊': { hp: 38, spd: 0.52, reward: 11, dmg: 14, size: 26, color: '#581c87', splits: true },
+    '虫': { hp: 14, spd: 0.88, reward: 3, dmg: 6, size: 17, color: '#6b21a8' },
+    '魔': { hp: 310, spd: 0.28, reward: 45, dmg: 35, size: 42, color: '#7f1d1d', inkCD: 240 },
+    '煞': { hp: 460, spd: 0.30, reward: 65, dmg: 40, size: 44, color: '#450a0a', inkCD: 200 },
+    '渊': { hp: 660, spd: 0.26, reward: 95, dmg: 50, size: 48, color: '#1e1b4b', inkCD: 175 }
+  }[type];
+
+  const maxEnemyHp = Math.round(cfg.hp * (type === '虫' ? (1 + (wave - 1) * 0.14) : scale));
+  const startX = xOverride != null ? xOverride : (34 + Math.random() * (W - 68));
+  return {
+    ch: type,
+    isBoss,
+    x: startX,
+    baseX: startX,
+    y: yOverride != null ? yOverride : -18,
+    hp: maxEnemyHp,
+    maxHp: maxEnemyHp,
+    spd: wave === 1 ? 0.44 : cfg.spd,
+    reward: cfg.reward,
+    dmg: cfg.dmg,
+    size: cfg.size,
+    color: cfg.color,
+    zigzag: !!cfg.zigzag,
+    phase: Math.random() * Math.PI * 2,
+    armored: !!cfg.armored,
+    splits: !!cfg.splits,
+    flash: 0,
+    slowTimer: 0,
+    armorBreak: 0,
+    emberMark: 0,
+    steamCD: 0,
+    inkTimer: cfg.inkCD ? Math.floor(cfg.inkCD * 0.6) : 0,
+    inkCD: cfg.inkCD || 0
+  };
+}
+
+function startWave(w) {
+  wave = w;
+  if (wave > bestWave) {
+    bestWave = wave;
+    localStorage.setItem('hz_v2_best', String(bestWave));
+  }
+  spawnQueue = buildWaveQueue(w);
+  spawnTimer = 26;
+  const hints = {
+    1: '拖【木】合【林】爽推开局',
+    2: '高速【影】出没，用水/连射拦截',
+    3: '重甲【甲】减伤50%，用金/明破甲',
+    4: '⚠️ Boss【魔】泼墨，点3下擦除！',
+    8: '🔥 第8波妖潮！范围清屏高潮！',
+    10: '⚡ 终极 Boss【渊】决战！'
+  };
+  document.getElementById('waveHint').textContent = hints[w] || `第 ${w} 波 · 冲击三阶神字`;
+  addFloat(w === 8 ? '🔥 第 8 波 · 妖潮来袭！' : `第 ${w} 波开始`, W / 2, 110, '#b91c1c', 20, true);
+  updateHUD();
+}
+
+function resetGame() {
+  document.getElementById('endMask').classList.remove('show');
+  document.getElementById('rogueMask').classList.remove('show');
+  wave = 1; gold = 70; hp = 100; maxHp = 100;
+  thunderCharge = 35; endlessMode = false; paused = false;
+  totalKills = 0; totalMerges = 0; totalSteams = 0;
+  hasMergedOnce = false;
+  mods = {
+    atkMult: 1, spdMult: 1, mergeShockwave: 0, steamMult: 1,
+    poolDurBonus: 0, killDropChance: 0, berserkLevel: 0,
+    tier2Chance: 0, mergeRefund: 0, meltMult: 1
+  };
+  enemies = []; bullets = []; pools = []; wavesFX = []; beams = []; particles = []; floats = [];
+  shake = 0; hitstop = 0; thunderFX = 0; sealBanner = null; draggingSlot = null;
+  gameState = 'playing';
+
+  SLOTS.forEach(s => { s.unit = null; s.inkSeal = 0; });
+  // 开局直接给【木】【木】【水】，引导快速合【林】并初识水火联动
+  SLOTS[0].unit = { ch: '木', timer: 0, scale: 1 };
+  SLOTS[1].unit = { ch: '木', timer: 0, scale: 1 };
+  SLOTS[2].unit = { ch: '火', timer: 0, scale: 1 };
+  SLOTS[3].unit = { ch: '水', timer: 0, scale: 1 };
+
+  startWave(1);
+}
+
+// =========================================================
+// 6. 抽字、合成、图鉴盖章、天降神字【雷】
+// =========================================================
+function getBasePool() {
+  if (wave <= 2) return ['木', '火', '水', '人', '刀'];
+  if (wave <= 4) return ['木', '火', '水', '金', '人', '刀'];
+  return ['木', '火', '水', '金', '人', '刀', '日', '月'];
+}
+
+function getTier2Pool() {
+  return ['林', '炎', '沝', '鑫', '侠', '明', '焚'];
+}
+
+function spawnUnitIntoEmpty(forceChar = null) {
+  const empty = SLOTS.find(s => !s.unit && s.inkSeal <= 0);
+  if (!empty) return false;
+  let ch = forceChar;
+  if (!ch) {
+    if (mods.tier2Chance > 0 && Math.random() < mods.tier2Chance) {
+      const p2 = getTier2Pool();
+      ch = p2[Math.floor(Math.random() * p2.length)];
+    } else {
+      const p1 = getBasePool();
+      ch = p1[Math.floor(Math.random() * p1.length)];
+    }
+  }
+  empty.unit = { ch, timer: 0, scale: 1.45 };
+  spawnParticles(empty.x, empty.y, UNIT_STATS[ch].color, 8);
+  return empty;
+}
+
+function drawUnits(count) {
+  if (gameState !== 'playing' || paused) return;
+  const cost = count === 3 ? 55 : 20;
+  if (gold < cost) { showToast(`军饷不足（需要 💰${cost}）`); return; }
+  const freeSlots = SLOTS.filter(s => !s.unit && s.inkSeal <= 0).length;
+  if (freeSlots === 0) { showToast('阵地已满或被墨封！请合字、擦墨或熔炼'); return; }
+
+  const actualCount = Math.min(count, freeSlots);
+  const actualCost = actualCount === 3 ? 55 : actualCount * 20;
+  if (gold < actualCost) { showToast('军饷不足'); return; }
+
+  gold -= actualCost;
+  for (let i = 0; i < actualCount; i++) {
+    spawnUnitIntoEmpty();
+  }
+  SFX.draw();
+  updateHUD();
+}
+
+function unlockCodex(ch) {
+  if (UNIT_STATS[ch].tier >= 2 && !unlocked.has(ch)) {
+    unlocked.add(ch);
+    localStorage.setItem('hz_v2_codex', JSON.stringify([...unlocked]));
+    codexHasNew = true;
+    gold += 15;
+    showToast(`📖 图鉴新录【${ch}】！盖朱红印 +15 军饷`);
+  }
+}
+
+function triggerMergeShockwave(cx, cy) {
+  // 震碎 Boss 墨印
+  let clearedSeals = 0;
+  SLOTS.forEach(s => {
+    if (s.inkSeal > 0) { s.inkSeal = 0; clearedSeals++; spawnParticles(s.x, s.y, '#1c1917', 10); }
+  });
+  if (clearedSeals > 0) addFloat('墨浪破封！', W / 2, WALL_Y + 20, '#b45309', 15, true);
+
+  if (mods.mergeShockwave <= 0) return;
+  const dmg = 34 * mods.mergeShockwave * mods.atkMult;
+  wavesFX.push({ x: cx, y: cy, r: 10, maxR: 420, color: 'rgba(28,25,23,0.45)', type: 'ring' });
+  enemies.forEach(e => {
+    e.y = Math.max(12, e.y - (e.isBoss ? 24 : 58));
+    damageEnemy(e, dmg, { elem: 'shock', armorPierce: true });
+  });
+  shake = Math.max(shake, 9);
+}
+
+function castThunder() {
+  if (gameState !== 'playing' || paused) return;
+  if (thunderCharge < 100) {
+    showToast(`神字【雷】蓄力中（${Math.floor(thunderCharge)}%）· 击杀或合字可充能`);
+    return;
+  }
+  thunderCharge = 0;
+  thunderFX = 40;
+  shake = 20;
+  hp = Math.min(maxHp, hp + 25);
+  SFX.thunder();
+  // 清空墨印 + 巨额雷击
+  SLOTS.forEach(s => { s.inkSeal = 0; });
+  enemies.forEach(e => {
+    const dmg = e.isBoss ? e.maxHp * 0.45 : 9999;
+    damageEnemy(e, dmg, { elem: 'thunder', armorPierce: true });
+    spawnParticles(e.x, e.y, '#f59e0b', 14, 5);
+  });
+  addFloat('⚡ 天降神字【雷】！', W / 2, 150, '#b45309', 24, true);
+  updateHUD();
+}
+
+// =========================================================
+// 7. 伤害、破甲、水火【蒸】反应、殉爆与分裂
+// =========================================================
+function triggerSteamReaction(target) {
+  if (target.steamCD > 0) return;
+  target.steamCD = 36;
+  totalSteams++;
+  SFX.steam();
+  const steamDmg = (44 + wave * 9) * mods.atkMult * mods.steamMult;
+  wavesFX.push({ x: target.x, y: target.y, r: 8, maxR: 86, color: 'rgba(220,38,38,0.45)', type: 'steam' });
+  addFloat('蒸！', target.x, target.y - 26, '#dc2626', 24, true);
+  spawnParticles(target.x, target.y, '#f8fafc', 12, 4.5);
+  spawnParticles(target.x, target.y, '#ef4444', 8, 4);
+  enemies.forEach(other => {
+    if (other.hp > 0 && Math.hypot(other.x - target.x, other.y - target.y) <= 86) {
+      damageEnemy(other, steamDmg, { elem: 'steam', armorPierce: true });
+    }
+  });
+}
+
+function damageEnemy(en, rawDmg, opt = {}) {
+  if (en.hp <= 0) return;
+  if (opt.armorBreak) en.armorBreak = Math.max(en.armorBreak, opt.armorBreak);
+  if (opt.slow) en.slowTimer = Math.max(en.slowTimer, opt.slow);
+  if (opt.emberMark) en.emberMark = 180;
+
+  let dmg = rawDmg;
+  // 重甲【甲】减伤 50%，暴击/破甲/无视护甲可击穿
+  if (en.armored && en.armorBreak <= 0 && !opt.armorPierce && !opt.isCrit) {
+    dmg *= 0.5;
+  } else if (en.armorBreak > 0) {
+    dmg *= (1 + en.armorBreak);
+  }
+  if (opt.execute && (en.hp / en.maxHp) <= opt.execute) {
+    dmg *= 2.1;
+  }
+
+  en.hp -= dmg;
+  en.flash = 5;
+
+  if (opt.isCrit) {
+    addFloat(`暴 ${Math.round(dmg)}`, en.x, en.y - 18, '#b45309', 13);
+  }
+
+  // 水火字韵联动：【蒸】
+  if (opt.elem === 'fire' && en.slowTimer > 0) {
+    triggerSteamReaction(en);
+  }
+
+  if (en.hp <= 0) {
+    onEnemyKilled(en);
+  }
+}
+
+function onEnemyKilled(en) {
+  if (en.deadHandled) return;
+  en.deadHandled = true;
+  totalKills++;
+  gold += en.reward;
+  thunderCharge = Math.min(100, thunderCharge + (en.isBoss ? 35 : 4.5));
+  spawnParticles(en.x, en.y, en.color, en.isBoss ? 26 : 9, en.isBoss ? 5.5 : 3.2);
+  addFloat(`+${en.reward}金`, en.x, en.y - 10, '#92400e', 12);
+
+  // 【烬】余烬印记连环殉爆
+  if (en.emberMark > 0) {
+    wavesFX.push({ x: en.x, y: en.y, r: 6, maxR: 78, color: 'rgba(234,88,12,0.55)', type: 'ring' });
+    addFloat('烬爆', en.x, en.y - 22, '#ea580c', 16, true);
+    const boomDmg = (48 + wave * 8) * mods.atkMult;
+    enemies.forEach(o => {
+      if (o !== en && o.hp > 0 && Math.hypot(o.x - en.x, o.y - en.y) <= 78) {
+        damageEnemy(o, boomDmg, { elem: 'fire', armorPierce: true });
+      }
+    });
+  }
+
+  // 【蛊】分裂成 3 只小【虫】
+  if (en.splits) {
+    for (let i = -1; i <= 1; i++) {
+      const bug = createEnemy('虫', Math.max(24, Math.min(W - 24, en.x + i * 22)), en.y - 4);
+      enemies.push(bug);
+    }
+    addFloat('蛊裂!', en.x, en.y - 16, '#6b21a8', 13);
+  }
+
+  // 以战养战：概率直接掉落免费基础字
+  if (mods.killDropChance > 0 && (en.isBoss || Math.random() < mods.killDropChance)) {
+    const slot = spawnUnitIntoEmpty();
+    if (slot) addFloat('落字!', slot.x, slot.y - 24, '#15803d', 13);
+  }
+  updateHUD();
+}
+
+// =========================================================
+// 8. 单位字意技能发射器
+// =========================================================
+function fireUnitSkill(slot) {
+  const u = slot.unit;
+  const st = UNIT_STATS[u.ch];
+  const target = enemies.reduce((a, b) => (a.y > b.y ? a : b));
+  const dmgBase = st.atk * mods.atkMult;
+  const isCrit = Math.random() < (st.crit || 0.06);
+  const dmg = isCrit ? dmgBase * 1.9 : dmgBase;
+  u.scale = 1.18;
+
+  // 1. 【淼】三阶水墨洪流：全宽波涛向前推进并击退
+  if (st.tsunami) {
+    wavesFX.push({
+      type: 'tsunami', y: WALL_Y - 10, vy: -4.2,
+      dmg, slow: st.slow, hitSet: new Set()
+    });
+    SFX.wipe();
+    return;
+  }
+
+  // 2. 【耀】三阶天降光柱：直接锁定最危险敌群落雷金柱
+  if (st.skyPillar) {
+    beams.push({ type: 'pillar', x: target.x, y: target.y, life: 22, maxLife: 22 });
+    wavesFX.push({ x: target.x, y: target.y, r: 8, maxR: 72, color: 'rgba(234,179,8,0.55)', type: 'ring' });
+    enemies.forEach(e => {
+      if (e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) <= 72) {
+        damageEnemy(e, dmg, { elem: 'light', armorBreak: st.armorBreak, armorPierce: true, isCrit });
+      }
+    });
+    shake = Math.max(shake, 4);
+    SFX.hit();
+    return;
+  }
+
+  // 3. 【剑】三阶御剑穿透 / 【明】二阶贯通金光
+  if (st.swordLine || st.beam) {
+    const dx = target.x - slot.x, dy = target.y - (slot.y - 16);
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const ex = slot.x + ux * 560, ey = (slot.y - 16) + uy * 560;
+    beams.push({
+      type: st.swordLine ? 'sword' : 'beam',
+      x1: slot.x, y1: slot.y - 16, x2: ex, y2: ey,
+      color: st.color, life: 14, maxLife: 14
+    });
+    // 直线点到线段距离判定穿透所有敌人
+    enemies.forEach(e => {
+      if (e.hp <= 0) return;
+      const t = Math.max(0, Math.min(560, (e.x - slot.x) * ux + (e.y - (slot.y - 16)) * uy));
+      const px = slot.x + ux * t, py = (slot.y - 16) + uy * t;
+      if (Math.hypot(e.x - px, e.y - py) <= (st.swordLine ? 28 : 24)) {
+        damageEnemy(e, dmg, {
+          elem: st.elem, armorBreak: st.armorBreak,
+          armorPierce: !!st.armorPierce, execute: st.execute, isCrit
+        });
+      }
+    });
+    SFX.hit();
+    return;
+  }
+
+  // 4. 常规/弹射/火池/刀光弹道
+  const count = st.multi || 1;
+  for (let i = 0; i < count; i++) {
+    const offset = (i - (count - 1) / 2) * 16;
+    const subCrit = Math.random() < (st.crit || 0.06);
+    bullets.push({
+      x: slot.x + offset,
+      y: slot.y - 14,
+      tx: target.x + (Math.random() - 0.5) * 12,
+      ty: target.y,
+      targetRef: target,
+      atk: subCrit ? dmgBase * 1.9 : dmgBase,
+      isCrit: subCrit,
+      color: st.color,
+      elem: st.elem,
+      shape: st.slashArc ? 'arc' : (st.bounce ? 'leaf' : 'ink'),
+      splash: st.splash || 0,
+      slow: st.slow || 0,
+      armorBreak: st.armorBreak || 0,
+      armorPierce: !!st.armorPierce,
+      execute: st.execute || 0,
+      bounceLeft: st.bounce || 0,
+      hitIds: new Set(),
+      spawnPool: !!st.pool,
+      emberMark: !!st.emberMark
+    });
+  }
+}
+
+// =========================================================
+// 9. 主逻辑更新（支持 1x / 2x 稳定步进）
+// =========================================================
+function stepUpdate() {
+  if (gameState !== 'playing' || paused) return;
+
+  if (sealBanner) {
+    sealBanner.timer--;
+    if (sealBanner.timer <= 0) sealBanner = null;
+  }
+  if (hitstop > 0) { hitstop--; return; }
+
+  // 刷怪
+  if (spawnQueue.length > 0 && --spawnTimer <= 0) {
+    const nextType = spawnQueue.shift();
+    enemies.push(createEnemy(nextType));
+    spawnTimer = wave === 8 ? 17 : Math.max(22, 62 - wave * 3);
+  }
+
+  // 单位开火
+  const spdMult = getEffectiveSpdMult();
+  SLOTS.forEach(s => {
+    if (!s.unit) return;
+    if (s.unit.scale > 1) s.unit.scale = Math.max(1, s.unit.scale - 0.055);
+    if (s.inkSeal > 0 || s === draggingSlot || !enemies.length) return;
+    const st = UNIT_STATS[s.unit.ch];
+    if (++s.unit.timer >= st.cd / spdMult) {
+      s.unit.timer = 0;
+      fireUnitSkill(s);
+    }
+  });
+
+  // 燃烧墨池持续灼烧
+  pools.forEach(p => {
+    p.life--;
+    if (p.life % 18 === 0) {
+      enemies.forEach(e => {
+        if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= p.r) {
+          damageEnemy(e, p.dps, { elem: 'fire', armorPierce: false });
+        }
+      });
+    }
+  });
+  pools = pools.filter(p => p.life > 0);
+
+  // 水墨洪流 / 扩散圆环
+  wavesFX.forEach(w => {
+    if (w.type === 'tsunami') {
+      w.y += w.vy;
+      enemies.forEach(e => {
+        if (e.hp > 0 && !w.hitSet.has(e) && Math.abs(e.y - w.y) < 22) {
+          w.hitSet.add(e);
+          e.y = Math.max(14, e.y - (e.isBoss ? 18 : 54));
+          damageEnemy(e, w.dmg, { elem: 'water', slow: w.slow });
+        }
+      });
+    } else {
+      w.r += 11;
+    }
+  });
+  wavesFX = wavesFX.filter(w => w.type === 'tsunami' ? w.y > -20 : w.r < w.maxR);
+
+  // 射线/光柱
+  beams.forEach(b => b.life--);
+  beams = beams.filter(b => b.life > 0);
+
+  // 子弹追踪与碰撞
+  bullets.forEach(b => {
+    if (b.targetRef && b.targetRef.hp > 0) {
+      b.tx = b.targetRef.x;
+      b.ty = b.targetRef.y;
+    }
+    const dx = b.tx - b.x, dy = b.ty - b.y;
+    const d = Math.hypot(dx, dy) || 1;
+    b.angle = Math.atan2(dy, dx);
+    b.x += (dx / d) * 11;
+    b.y += (dy / d) * 11;
+
+    const hit = enemies.find(e => e.hp > 0 && !b.hitIds.has(e) && Math.hypot(e.x - b.x, e.y - b.y) < (e.isBoss ? 28 : 22));
+    if (hit) {
+      b.hitIds.add(hit);
+      damageEnemy(hit, b.atk, {
+        elem: b.elem, isCrit: b.isCrit, slow: b.slow,
+        armorBreak: b.armorBreak, armorPierce: b.armorPierce,
+        execute: b.execute, emberMark: b.emberMark
+      });
+
+      if (b.splash > 0) {
+        spawnParticles(b.x, b.y, b.color, 7);
+        enemies.forEach(other => {
+          if (other !== hit && other.hp > 0 && Math.hypot(other.x - hit.x, other.y - hit.y) <= b.splash) {
+            damageEnemy(other, b.atk * 0.58, {
+              elem: b.elem, slow: b.slow, armorBreak: b.armorBreak, emberMark: b.emberMark
+            });
+          }
+        });
+      } else {
+        spawnParticles(b.x, b.y, b.color, 4);
+      }
+
+      // 【焱】落地生成 3 秒燃烧墨池
+      if (b.spawnPool) {
+        pools.push({
+          x: hit.x, y: hit.y, r: 50,
+          dps: b.atk * 0.36,
+          life: 180 + mods.poolDurBonus,
+          maxLife: 180 + mods.poolDurBonus
+        });
+      }
+
+      SFX.hit();
+      if (b.isCrit || hit.isBoss) { hitstop = 1; shake = Math.max(shake, 2.5); }
+
+      // 【森】竹叶弹射
+      if (b.bounceLeft > 0) {
+        const nextT = enemies.find(e => e.hp > 0 && !b.hitIds.has(e) && Math.hypot(e.x - hit.x, e.y - hit.y) < 160);
+        if (nextT) {
+          b.bounceLeft--;
+          b.targetRef = nextT;
+          b.tx = nextT.x;
+          b.ty = nextT.y;
+          b.atk *= 0.85;
+          return;
+        }
+      }
+      b.dead = true;
+    } else if (d < 12 || b.y < -30 || b.y > H) {
+      b.dead = true;
+    }
+  });
+  bullets = bullets.filter(b => !b.dead);
+
+  // 敌人移动 & Boss 泼墨封印
+  enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    if (e.flash > 0) e.flash--;
+    if (e.steamCD > 0) e.steamCD--;
+    const curSpd = e.slowTimer > 0 ? e.spd * 0.42 : e.spd;
+    if (e.slowTimer > 0) e.slowTimer--;
+
+    e.y += curSpd;
+    if (e.zigzag) {
+      e.phase += 0.09;
+      e.x = Math.max(24, Math.min(W - 24, e.baseX + Math.sin(e.phase) * 34));
+    }
+
+    // Boss 泼墨封印随机阵地格
+    if (e.inkCD > 0 && e.y > 40) {
+      if (++e.inkTimer >= e.inkCD) {
+        e.inkTimer = 0;
+        const cands = SLOTS.filter(s => s.inkSeal === 0 && s.unit && s !== draggingSlot);
+        if (cands.length) {
+          const victim = cands[Math.floor(Math.random() * cands.length)];
+          victim.inkSeal = 3;
+          SFX.bossInk();
+          shake = Math.max(shake, 7);
+          spawnParticles(victim.x, victim.y, '#1c1917', 16, 4.5);
+          addFloat('泼墨封印!快点擦除', victim.x, victim.y - 34, '#1c1917', 13, true);
+        }
+      }
+    }
+
+    // 撞击城墙
+    if (e.y >= WALL_Y - 12) {
+      hp = Math.max(0, hp - e.dmg);
+      e.hp = 0;
+      e.deadHandled = true;
+      shake = 11;
+      SFX.hurt();
+      addFloat(`城门 -${e.dmg}`, e.x, WALL_Y - 18, '#dc2626', 16, true);
+      updateHUD();
+    }
+  });
+  enemies = enemies.filter(e => e.hp > 0);
+
+  // 粒子 & 飘字
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life--; });
+  particles = particles.filter(p => p.life > 0);
+  floats.forEach(f => { f.y -= (f.big ? 0.65 : 0.85); f.life--; });
+  floats = floats.filter(f => f.life > 0);
+  if (thunderFX > 0) thunderFX--;
+
+  // 胜负判定
+  if (hp <= 0) {
+    openEndModal(false);
+    return;
+  }
+  if (spawnQueue.length === 0 && enemies.length === 0) {
+    if (wave === 10 && !endlessMode) {
+      openEndModal(true);
+    } else {
+      openRogueModal();
+    }
+  }
+}
+
+// =========================================================
+// 10. 水墨渲染引擎
+// =========================================================
+function drawRoundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawChar(ch, x, y, color, size) {
+  ctx.fillStyle = color;
+  ctx.font = `900 ${Math.round(size)}px "Kaiti", "STKaiti", "Songti SC", serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y);
+}
+
+function render() {
+  ctx.save();
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    shake *= 0.84;
+    if (shake < 0.35) shake = 0;
+  }
+
+  // 宣纸背景与远山水墨剪影
+  ctx.fillStyle = '#f5eee0';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(28, 25, 23, 0.035)';
+  ctx.beginPath();
+  ctx.moveTo(0, WALL_Y);
+  ctx.quadraticCurveTo(95, WALL_Y - 120, 195, WALL_Y - 55);
+  ctx.quadraticCurveTo(295, WALL_Y - 145, W, WALL_Y - 40);
+  ctx.lineTo(W, WALL_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  drawChar('守', W / 2, 168, 'rgba(28, 25, 23, 0.045)', 145);
+
+  // 燃烧墨火池
+  pools.forEach(p => {
+    const a = Math.min(1, p.life / 45);
+    const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r);
+    grad.addColorStop(0, `rgba(234, 88, 12, ${0.55 * a})`);
+    grad.addColorStop(0.65, `rgba(185, 28, 28, ${0.32 * a})`);
+    grad.addColorStop(1, 'rgba(28, 25, 23, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 扩散波纹 & 水墨洪流
+  wavesFX.forEach(w => {
+    if (w.type === 'tsunami') {
+      const g = ctx.createLinearGradient(0, w.y - 14, 0, w.y + 20);
+      g.addColorStop(0, 'rgba(12, 74, 110, 0.72)');
+      g.addColorStop(1, 'rgba(2, 132, 199, 0.05)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, w.y - 12, W, 32);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, w.y - 10);
+      for (let x = 0; x <= W; x += 26) {
+        ctx.quadraticCurveTo(x + 13, w.y - 18, x + 26, w.y - 10);
+      }
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = w.type === 'steam' ? 5 : 3;
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+
+  // 城墙防线（带城垛锯齿）
+  ctx.fillStyle = '#e5dac4';
+  ctx.fillRect(0, WALL_Y, W, H - WALL_Y);
+  ctx.strokeStyle = hp <= maxHp * 0.3 ? '#dc2626' : '#57534e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, WALL_Y);
+  ctx.lineTo(W, WALL_Y);
+  ctx.stroke();
+  // 城垛
+  ctx.fillStyle = hp <= maxHp * 0.3 ? '#dc2626' : '#78716c';
+  for (let x = 12; x < W - 12; x += 28) {
+    ctx.fillRect(x, WALL_Y - 5, 14, 5);
+  }
+
+  // 阵地格子 & 拖拽合成预览
+  let previewTip = null;
+  SLOTS.forEach(s => {
+    let mergeResult = null;
+    if (draggingSlot && draggingSlot !== s && s.unit && s.inkSeal <= 0) {
+      mergeResult = getMergeResult(draggingSlot.unit.ch, s.unit.ch);
+    }
+
+    const st = s.unit ? UNIT_STATS[s.unit.ch] : null;
+    if (mergeResult) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+    } else if (st && st.tier === 3) {
+      ctx.fillStyle = '#fffbeb';
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 2.6;
+    } else if (st && st.tier === 2) {
+      ctx.fillStyle = '#faf3e6';
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 2.2;
+    } else {
+      ctx.fillStyle = '#efe5d2';
+      ctx.strokeStyle = '#b8aa93';
+      ctx.lineWidth = 1.6;
+    }
+
+    drawRoundRect(s.x - s.w / 2, s.y - s.h / 2, s.w, s.h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // 三阶神字金色内圈光环
+    if (st && st.tier === 3 && s !== draggingSlot) {
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+      ctx.lineWidth = 1.5;
+      drawRoundRect(s.x - s.w / 2 + 4, s.y - s.h / 2 + 4, s.w - 8, s.h - 8, 7);
+      ctx.stroke();
+    }
+
+    if (s.unit && s !== draggingSlot) {
+      const sz = (st.tier === 3 ? 34 : (st.tier === 2 ? 30 : 25)) * s.unit.scale;
+      drawChar(s.unit.ch, s.x, s.y - 6, st.color, sz);
+      ctx.fillStyle = st.tier === 3 ? '#b91c1c' : (st.tier === 2 ? '#92400e' : '#78716c');
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(st.desc, s.x, s.y + s.h / 2 - 11);
+    }
+
+    // Boss 泼墨封印层
+    if (s.inkSeal > 0) {
+      ctx.fillStyle = 'rgba(24, 21, 19, 0.88)';
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.w * 0.48, s.h * 0.45, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`墨封(点${s.inkSeal}下)`, s.x, s.y);
+    }
+
+    // 记录拖拽合成预览气泡
+    if (mergeResult) {
+      const resSt = UNIT_STATS[mergeResult];
+      previewTip = {
+        x: s.x,
+        y: s.y - s.h / 2 - 14,
+        text: `→【${mergeResult}】${resSt.tier === 3 ? '★神字' : resSt.desc}`
+      };
+      // 画在小格子上方
+      ctx.save();
+      ctx.fillStyle = resSt.tier === 3 ? '#b91c1c' : '#d97706';
+      drawRoundRect(s.x - 42, s.y - s.h / 2 - 20, 84, 20, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(previewTip.text, s.x, s.y - s.h / 2 - 10);
+      ctx.restore();
+    }
+  });
+
+  // 前 30 秒新手拖拽合字指引
+  if (!hasMergedOnce && wave === 1 && SLOTS[0].unit && SLOTS[1].unit && SLOTS[0].unit.ch === '木' && SLOTS[1].unit.ch === '木' && !draggingSlot) {
+    const bob = Math.sin(Date.now() / 220) * 4;
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👆 拖动【木】叠到【木】上合成【林】！', (SLOTS[0].x + SLOTS[1].x) / 2 + 24, START_Y - 12 + bob);
+  }
+
+  // 射线 / 剑气 / 天降光柱
+  beams.forEach(b => {
+    const a = b.life / b.maxLife;
+    ctx.save();
+    if (b.type === 'pillar') {
+      const grad = ctx.createLinearGradient(b.x - 28, 0, b.x + 28, 0);
+      grad.addColorStop(0, 'rgba(250,204,21,0)');
+      grad.addColorStop(0.5, `rgba(250,204,21,${0.85 * a})`);
+      grad.addColorStop(1, 'rgba(250,204,21,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(b.x - 28, 0, 56, b.y + 18);
+    } else {
+      ctx.strokeStyle = b.type === 'sword' ? `rgba(109,40,217,${a})` : `rgba(234,88,12,${a})`;
+      ctx.lineWidth = (b.type === 'sword' ? 10 : 7) * a;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // 绘制敌人
+  enemies.forEach(e => {
+    // 重甲【甲】盾框
+    if (e.armored && e.armorBreak <= 0) {
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 19, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // 【烬】余烬环
+    if (e.emberMark > 0) {
+      ctx.strokeStyle = 'rgba(234, 88, 12, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.isBoss ? 27 : 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const col = e.flash > 0 ? '#ef4444' : (e.slowTimer > 0 ? '#0369a1' : e.color);
+    drawChar(e.ch, e.x, e.y, col, e.size);
+
+    // 血条
+    const bw = e.isBoss ? 54 : (e.ch === '虫' ? 20 : 32);
+    const by = e.y - (e.isBoss ? 30 : 21);
+    ctx.fillStyle = '#d6cfc0';
+    ctx.fillRect(e.x - bw / 2, by, bw, 4.5);
+    ctx.fillStyle = e.isBoss ? '#991b1b' : '#dc2626';
+    ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4.5);
+  });
+
+  // 子弹（差异化字意形态）
+  bullets.forEach(b => {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle || 0);
+    if (b.shape === 'leaf') {
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (b.shape === 'arc') {
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(-4, 0, 11, -0.95, 0.95);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.isCrit ? 6.5 : 4.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // 粒子
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // 神字【雷】全屏特效
+  if (thunderFX > 0) {
+    ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(0.42, thunderFX / 40)})`;
+    ctx.fillRect(0, 0, W, H);
+    drawChar('雷', W / 2, 180, `rgba(180, 83, 9, ${thunderFX / 40})`, 150);
+  }
+
+  // 飘字
+  floats.forEach(f => {
+    ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+    ctx.fillStyle = f.color;
+    ctx.font = `900 ${f.size}px ${f.big ? '"Kaiti","STKaiti",serif' : 'sans-serif'}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+  });
+  ctx.globalAlpha = 1;
+
+  // 正在拖拽的汉字
+  if (draggingSlot && draggingSlot.unit) {
+    const st = UNIT_STATS[draggingSlot.unit.ch];
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = 10;
+    drawChar(draggingSlot.unit.ch, dragPos.x, dragPos.y, st.color, 40);
+    ctx.restore();
+  }
+
+  // 三阶神字锻造朱红印章横幅
+  if (sealBanner) {
+    const a = Math.min(1, sealBanner.timer / 20);
+    ctx.fillStyle = `rgba(28, 25, 23, ${0.32 * a})`;
+    ctx.fillRect(0, 88, W, 118);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = '#b91c1c';
+    ctx.fillStyle = 'rgba(254, 242, 242, 0.94)';
+    ctx.lineWidth = 4;
+    drawRoundRect(W / 2 - 44, 98, 88, 76, 10);
+    ctx.fill();
+    ctx.stroke();
+    drawChar(sealBanner.ch, W / 2, 137, '#b91c1c', 56);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`★ 三阶神字降世 · ${sealBanner.desc} ★`, W / 2, 192);
+    ctx.restore();
+  }
+
+  // 暂停蒙层
+  if (paused && gameState === 'playing') {
+    ctx.fillStyle = 'rgba(28, 25, 23, 0.45)';
+    ctx.fillRect(0, 0, W, H);
+    drawChar('暂 停', W / 2, H / 2 - 20, '#f5efe4', 44);
+  }
+
+  ctx.restore();
+}
+
+function mainLoop() {
+  for (let i = 0; i < speedMult; i++) {
+    stepUpdate();
+  }
+  render();
+  requestAnimationFrame(mainLoop);
+}
+
+// =========================================================
+// 11. 指针拖拽交互（擦墨 / 合成 / 互换 / 熔炼）
+// =========================================================
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (W / rect.width),
+    y: (e.clientY - rect.top) * (H / rect.height)
+  };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  ensureAudio();
+  if (gameState !== 'playing' || paused) return;
+  const p = getCanvasPos(e);
+
+  // 优先检查是否点击了被 Boss 泼墨封印的格子
+  const sealedSlot = SLOTS.find(s => s.inkSeal > 0 && Math.abs(p.x - s.x) <= s.w / 2 + 4 && Math.abs(p.y - s.y) <= s.h / 2 + 4);
+  if (sealedSlot) {
+    sealedSlot.inkSeal--;
+    SFX.wipe();
+    spawnParticles(sealedSlot.x, sealedSlot.y, '#292524', 8);
+    if (sealedSlot.inkSeal === 0) {
+      addFloat('擦除墨印!', sealedSlot.x, sealedSlot.y - 24, '#15803d', 14);
+    }
+    return;
+  }
+
+  // 拾取汉字
+  const hitSlot = SLOTS.find(s => s.unit && s.inkSeal <= 0 && Math.abs(p.x - s.x) <= s.w / 2 + 4 && Math.abs(p.y - s.y) <= s.h / 2 + 4);
+  if (hitSlot) {
+    draggingSlot = hitSlot;
+    dragPos = p;
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (!draggingSlot) return;
+  dragPos = getCanvasPos(e);
+  const meltRect = document.getElementById('btnMelt').getBoundingClientRect();
+  dragOverMelt = (e.clientX >= meltRect.left && e.clientX <= meltRect.right && e.clientY >= meltRect.top && e.clientY <= meltRect.bottom);
+  document.getElementById('btnMelt').classList.toggle('drag-over', dragOverMelt);
+});
+
+window.addEventListener('pointerup', e => {
+  if (!draggingSlot) return;
+  document.getElementById('btnMelt').classList.remove('drag-over');
+
+  // 拖到熔炼按钮
+  if (dragOverMelt) {
+    const tier = UNIT_STATS[draggingSlot.unit.ch].tier;
+    const baseVal = tier === 3 ? 40 : (tier === 2 ? 22 : 10);
+    const gain = Math.round(baseVal * mods.meltMult);
+    gold += gain;
+    addFloat(`熔炼 +${gain}金`, draggingSlot.x, draggingSlot.y - 20, '#b45309', 15);
+    draggingSlot.unit = null;
+    SFX.wipe();
+    draggingSlot = null;
+    dragOverMelt = false;
+    updateHUD();
+    return;
+  }
+
+  const p = getCanvasPos(e);
+  const target = SLOTS.find(s => s !== draggingSlot && s.inkSeal <= 0 && Math.abs(p.x - s.x) <= s.w / 2 + 8 && Math.abs(p.y - s.y) <= s.h / 2 + 8);
+  if (target) {
+    if (!target.unit) {
+      target.unit = draggingSlot.unit;
+      draggingSlot.unit = null;
+    } else {
+      const merged = getMergeResult(draggingSlot.unit.ch, target.unit.ch);
+      if (merged) {
+        const resSt = UNIT_STATS[merged];
+        target.unit = { ch: merged, timer: 0, scale: 1.75 };
+        draggingSlot.unit = null;
+        hasMergedOnce = true;
+        totalMerges++;
+        thunderCharge = Math.min(100, thunderCharge + (resSt.tier === 3 ? 25 : 10));
+        unlockCodex(merged);
+
+        if (mods.mergeRefund > 0) {
+          gold += mods.mergeRefund;
+          addFloat(`+${mods.mergeRefund}金`, target.x, target.y - 44, '#15803d', 13);
+        }
+
+        if (resSt.tier === 3) {
+          SFX.merge3();
+          shake = 14;
+          spawnParticles(target.x, target.y, '#b91c1c', 26, 5.5);
+          spawnParticles(target.x, target.y, '#f59e0b', 20, 4.5);
+          sealBanner = { ch: merged, desc: resSt.desc, timer: 72 };
+        } else {
+          SFX.merge2();
+          shake = 6;
+          spawnParticles(target.x, target.y, '#d97706', 16, 4);
+          addFloat(`合【${merged}】· ${resSt.desc}`, target.x, target.y - 26, '#b45309', 15, true);
+        }
+
+        triggerMergeShockwave(target.x, target.y);
+        updateHUD();
+      } else {
+        // 互换位置
+        const tmp = target.unit;
+        target.unit = draggingSlot.unit;
+        draggingSlot.unit = tmp;
+      }
+    }
+  }
+  draggingSlot = null;
+  dragOverMelt = false;
+});
+
+// =========================================================
+// 12. 弹窗、倍速、暂停与水墨图鉴
+// =========================================================
+function rollPerks() {
+  const pool = PERK_POOL.slice();
+  currentPerks = [];
+  for (let i = 0; i < 3 && pool.length; i++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    currentPerks.push(pool.splice(idx, 1)[0]);
+  }
+  document.getElementById('perkList').innerHTML = currentPerks.map((p, i) => `
+    <button class="perk-card" onclick="pickPerk(${i})">
+      <div class="perk-title"><span>${p.title}</span><span class="perk-tag">${p.tag}</span></div>
+      <div class="perk-desc">${p.desc}</div>
+    </button>
+  `).join('');
+}
+
+function openRogueModal() {
+  gameState = 'rogue';
+  document.getElementById('rogueTitle').textContent = `✨ 第 ${wave} 波大捷 · 流派择策`;
+  rollPerks();
+  document.getElementById('rogueMask').classList.add('show');
+}
+
+function refreshPerks() {
+  SFX.draw();
+  rollPerks();
+}
+
+function pickPerk(idx) {
+  SFX.merge2();
+  currentPerks[idx].apply();
+  document.getElementById('rogueMask').classList.remove('show');
+  gameState = 'playing';
+  startWave(wave + 1);
+}
+
+function openCodex() {
+  paused = true;
+  codexHasNew = false;
+  updateHUD();
+  const entries = Object.entries(UNIT_STATS).filter(([, s]) => s.tier >= 2);
+  const t3 = entries.filter(([, s]) => s.tier === 3);
+  const t2 = entries.filter(([, s]) => s.tier === 2);
+  document.getElementById('codexCount').textContent = `(${unlocked.size}/${entries.length})`;
+
+  const renderGrid = list => list.map(([ch, s]) => {
+    const ok = unlocked.has(ch);
+    return `
+      <div class="codex-item ${ok ? 'unlocked' : 'locked'}">
+        ${ok ? '<span class="seal-mark">已录</span>' : ''}
+        <div class="codex-head">
+          <span class="codex-ch" style="color:${s.color}">${ch}</span>
+          <span class="codex-formula">${s.formula}</span>
+        </div>
+        <div class="codex-skill">${s.desc}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('codexT3').innerHTML = renderGrid(t3);
+  document.getElementById('codexT2').innerHTML = renderGrid(t2);
+  document.getElementById('codexMask').classList.add('show');
+}
+
+function closeCodex() {
+  document.getElementById('codexMask').classList.remove('show');
+  paused = false;
+  document.getElementById('btnPause').classList.remove('active');
+}
+
+function openEndModal(isWin) {
+  gameState = isWin ? 'victory' : 'gameover';
+  document.getElementById('endTitle').textContent = isWin ? '🎉 守城大捷 · 十波全通！' : '🏯 城门失守';
+  document.getElementById('endStats').innerHTML = `
+    抵达波次：<b>第 ${wave} 波</b>（历史最高：第 ${bestWave} 波）<br>
+    斩妖总数：<b>${totalKills}</b> · 合字次数：<b>${totalMerges}</b> · 触发【蒸】：<b>${totalSteams}</b>
+  `;
+  const btn1 = document.getElementById('endAction1');
+  if (isWin) {
+    btn1.textContent = '🔥 乘胜追击：进入无尽模式';
+    btn1.onclick = () => {
+      document.getElementById('endMask').classList.remove('show');
+      endlessMode = true;
+      gameState = 'playing';
+      startWave(wave + 1);
+    };
+  } else {
+    btn1.textContent = '⚡ 城门重铸（满血继续本波）';
+    btn1.onclick = () => {
+      document.getElementById('endMask').classList.remove('show');
+      hp = maxHp;
+      enemies.forEach(e => { e.y = Math.min(e.y, 60); });
+      SLOTS.forEach(s => { s.inkSeal = 0; });
+      thunderFX = 24;
+      gameState = 'playing';
+      updateHUD();
+    };
+  }
+  document.getElementById('endMask').classList.add('show');
+}
+
+function toggleSpeed() {
+  speedMult = speedMult === 1 ? 2 : 1;
+  const btn = document.getElementById('btnSpeed');
+  btn.textContent = `${speedMult}x`;
+  btn.classList.toggle('active', speedMult === 2);
+}
+
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+}
+
+function togglePause() {
+  if (gameState !== 'playing') return;
+  paused = !paused;
+  document.getElementById('btnPause').classList.toggle('active', paused);
+}
+
+// 启动
+resetGame();
+mainLoop();
+</script>
+</body>
+</html>

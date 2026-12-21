@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>深夜开蚝王 - 白盒可玩版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: #1a1614; color: #f8fafc; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100vh; padding: 14px 12px 20px; overflow: hidden; }
+  .hud { width: 100%; max-width: 400px; display: flex; justify-content: space-between; align-items: center; background: #29221e; padding: 10px 14px; border-radius: 12px; border: 1px solid #3f332c; }
+  .money { color: #fbbf24; font-size: 18px; font-weight: 800; }
+  .offer-box { width: 100%; max-width: 400px; text-align: center; background: linear-gradient(135deg, #2d241e, #1f1916); border: 1px solid #524136; border-radius: 14px; padding: 10px; }
+  .offer-price { font-size: 28px; font-weight: 900; color: #4ade80; transition: transform .12s; }
+  .offer-price.drop { color: #ef4444; }
+  .stage { position: relative; width: 320px; height: 320px; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,.5); background: #2b211b; border: 3px solid #4a3b32; }
+  canvas { position: absolute; inset: 0; touch-action: none; }
+  .actions { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
+  .main-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ad-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  button { border: none; border-radius: 10px; padding: 11px 8px; font-weight: 700; cursor: pointer; font-size: 13px; color: #fff; }
+  .btn-sell { background: #16a34a; font-size: 15px; }
+  .btn-next { background: #2563eb; font-size: 15px; }
+  .btn-ad { background: #332924; border: 1px solid #57463c; font-size: 11px; color: #fde68a; padding: 8px 4px; }
+  .tip { font-size: 12px; color: #a8a29e; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span>🦪 深夜开蚝王</span>
+    <span class="money" id="wallet">💰 ￥500</span>
+  </div>
+
+  <div class="offer-box">
+    <div style="font-size:12px;color:#cbd5e1;" id="npcTalk">夜市老板：刮开看看，我实时给你报价！</div>
+    <div class="offer-price" id="offerText">￥50</div>
+  </div>
+
+  <div class="stage">
+    <canvas id="prizeCanvas" width="320" height="320"></canvas>
+    <canvas id="maskCanvas" width="320" height="320"></canvas>
+  </div>
+
+  <div class="tip" id="statusTip">👆 手指在生蚝上涂抹开窗 · 越刮报价越高，但刮出裂纹会暴跌！</div>
+
+  <div class="actions">
+    <div class="main-btns">
+      <button class="btn-sell" onclick="sellOyster()">💰 见好就收（成交）</button>
+      <button class="btn-next" onclick="buyNextOyster()">🦪 花￥100 再开一只</button>
+    </div>
+    <div class="ad-btns">
+      <button class="btn-ad" onclick="adPeek()">🔦 透视眼<br>(看广告)</button>
+      <button class="btn-ad" onclick="adRegret()">💊 后悔药换蚝<br>(看广告)</button>
+      <button class="btn-ad" onclick="adTycoon()">👑 神秘土豪×2<br>(看广告)</button>
+    </div>
+  </div>
+
+<script>
+const pCanvas = document.getElementById('prizeCanvas'), pCtx = pCanvas.getContext('2d');
+const mCanvas = document.getElementById('maskCanvas'), mCtx = mCanvas.getContext('2d');
+
+const TYPES = [
+  { name: '极品孔雀黑珍珠 (UR)', base: 2800, color: '#10b981', glow: '#a855f7', count: 1, r: 34, bad: false },
+  { name: '金色南洋大珠 (SSR)', base: 1400, color: '#fbbf24', glow: '#fef08a', count: 1, r: 30, bad: false },
+  { name: '樱花粉珍珠 (SR)', base: 680, color: '#f472b6', glow: '#fbcfe8', count: 1, r: 26, bad: false },
+  { name: '双胞胎白珍珠', base: 360, color: '#f8fafc', glow: '#cbd5e1', count: 2, r: 20, bad: false },
+  { name: '裂纹废珠 (血亏!)', base: 30, color: '#9ca3af', glow: '#4b5563', count: 1, r: 26, bad: true },
+  { name: '空壳海沙 (血亏!)', base: 10, color: '#78716c', glow: '#44403c', count: 0, r: 0, bad: true }
+];
+
+let wallet = 500, current = null, currentOffer = 50, sold = false, scratching = false, round = 0, tycoonMult = 1;
+
+function drawPrize(item) {
+  pCtx.clearRect(0, 0, 320, 320);
+  // 蚝壳内壁
+  pCtx.fillStyle = '#3f352f'; pCtx.beginPath(); pCtx.ellipse(160, 160, 125, 100, -0.2, 0, Math.PI * 2); pCtx.fill();
+  pCtx.fillStyle = '#e7e5e4'; pCtx.beginPath(); pCtx.ellipse(160, 160, 108, 84, -0.2, 0, Math.PI * 2); pCtx.fill();
+  // 蚝肉
+  pCtx.fillStyle = '#d6d3d1'; pCtx.beginPath(); pCtx.ellipse(155, 165, 76, 56, 0.1, 0, Math.PI * 2); pCtx.fill();
+
+  if (item.count === 0) {
+    pCtx.fillStyle = '#57534e'; pCtx.font = 'bold 20px sans-serif'; pCtx.textAlign = 'center';
+    pCtx.fillText('空空如也（只有沙子）', 160, 168);
+    return;
+  }
+
+  const positions = item.count === 2 ? [[135, 160], [185, 165]] : [[160, 160]];
+  positions.forEach(([x, y]) => {
+    const grad = pCtx.createRadialGradient(x - 8, y - 8, 4, x, y, item.r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.45, item.color);
+    grad.addColorStop(1, item.glow);
+    pCtx.fillStyle = grad;
+    pCtx.beginPath(); pCtx.arc(x, y, item.r, 0, Math.PI * 2); pCtx.fill();
+
+    if (item.bad) {
+      pCtx.strokeStyle = '#1f2937'; pCtx.lineWidth = 3;
+      pCtx.beginPath(); pCtx.moveTo(x - 14, y - 12); pCtx.lineTo(x + 2, y + 2); pCtx.lineTo(x + 15, y + 14); pCtx.stroke();
+    }
+  });
+}
+
+function drawMask() {
+  mCtx.globalCompositeOperation = 'source-over';
+  mCtx.clearRect(0, 0, 320, 320);
+  mCtx.fillStyle = '#574c44'; mCtx.fillRect(0, 0, 320, 320);
+  // 粗糙泥沙纹理点
+  for (let i = 0; i < 400; i++) {
+    mCtx.fillStyle = i % 2 ? '#443b34' : '#6b5e54';
+    mCtx.fillRect(Math.random() * 320, Math.random() * 320, 6, 6);
+  }
+  mCtx.fillStyle = '#d6d3d1'; mCtx.font = 'bold 18px sans-serif'; mCtx.textAlign = 'center';
+  mCtx.fillText('👆 用力刮开泥沙外壳', 160, 165);
+}
+
+function calcScratchRatio() {
+  const data = mCtx.getImageData(60, 60, 200, 200).data;
+  let cleared = 0, total = 0;
+  for (let i = 3; i < data.length; i += 16) {
+    total++; if (data[i] === 0) cleared++;
+  }
+  return cleared / total;
+}
+
+function updateOffer() {
+  if (sold) return;
+  const ratio = calcScratchRatio();
+  const el = document.getElementById('offerText');
+  if (current.bad && ratio > 0.25) {
+    currentOffer = Math.round(current.base * tycoonMult);
+    el.classList.add('drop');
+    document.getElementById('npcTalk').textContent = `老板皱眉：哎呀是【${current.name}】，只能出这个价！`;
+  } else {
+    el.classList.remove('drop');
+    const factor = 0.25 + ratio * 1.45;
+    currentOffer = Math.round(Math.max(40, current.base * factor) * tycoonMult);
+    document.getElementById('npcTalk').textContent = ratio > 0.45 ? `老板眼红了：快卖给我！我出高价！` : `老板试探：刚露一点边，先给你这个价`;
+  }
+  el.textContent = `￥${currentOffer}`;
+}
+
+function startOyster(forceJackpot = false) {
+  round++; sold = false; tycoonMult = 1;
+  // 第1局必出极品黑珍珠，建立前30秒暴富爽感
+  current = (round === 1 || forceJackpot) ? TYPES[0] : TYPES[Math.floor(Math.random() * TYPES.length)];
+  drawPrize(current); drawMask();
+  currentOffer = 50;
+  document.getElementById('offerText').textContent = '￥50';
+  document.getElementById('offerText').classList.remove('drop');
+  document.getElementById('npcTalk').textContent = round === 1 ? '新手福利：这只生蚝隐隐发金光，快刮！' : '夜市老板：刮开看看，我实时给你报价！';
+  document.getElementById('wallet').textContent = `💰 ￥${wallet}`;
+}
+
+function scratchAt(e) {
+  if (!scratching || sold) return;
+  const rect = mCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (320 / rect.width);
+  const y = (e.clientY - rect.top) * (320 / rect.height);
+  mCtx.globalCompositeOperation = 'destination-out';
+  mCtx.beginPath(); mCtx.arc(x, y, 22, 0, Math.PI * 2); mCtx.fill();
+  updateOffer();
+}
+
+mCanvas.addEventListener('pointerdown', e => { scratching = true; scratchAt(e); });
+window.addEventListener('pointermove', scratchAt);
+window.addEventListener('pointerup', () => { scratching = false; });
+
+function sellOyster() {
+  if (sold) return;
+  sold = true; wallet += currentOffer;
+  mCtx.clearRect(0, 0, 320, 320);
+  document.getElementById('wallet').textContent = `💰 ￥${wallet}`;
+  document.getElementById('npcTalk').textContent = `成交！卖出【${current.name}】净赚 ￥${currentOffer}`;
+}
+
+function buyNextOyster() {
+  if (wallet < 100) { alert('余额不足！点击下方【后悔药】免费换一只！'); return; }
+  wallet -= 100; startOyster();
+}
+
+function adPeek() { alert(`🔦 透视结果：这只生蚝里是【${current.bad ? '⚠️ 危险！疑似废品/空壳' : '✨ 极品好货！放心大胆刮'}】`); }
+function adRegret() { startOyster(false); document.getElementById('npcTalk').textContent = '💊 后悔药生效！免费换了一只新蚝！'; }
+function adTycoon() { tycoonMult = 2; updateOffer(); document.getElementById('npcTalk').textContent = '👑 神秘土豪到场！当前收购价直接翻倍！'; }
+
+startOyster();
+</script>
+</body>
+</html>

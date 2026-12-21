@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>拆解强迫症 - 原生 Canvas 白盒版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: #f4f1ea; color: #2b2d42; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100vh; padding: 16px 12px 24px; overflow: hidden; }
+  .hud { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; }
+  .hearts { color: #ef4444; letter-spacing: 3px; font-size: 18px; }
+  canvas { background: #fffdf9; border-radius: 18px; box-shadow: 0 10px 30px rgba(43,45,66,.08); touch-action: none; }
+  .tools { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .tool-btn { background: #fff; border: 2px solid #e2ddd3; border-radius: 12px; padding: 10px 6px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: .12s; }
+  .tool-btn.active { border-color: #ef4444; background: #fef2f2; color: #dc2626; }
+  .tool-btn small { font-size: 10px; color: #64748b; font-weight: 500; }
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(30,35,50,.92); color: #fff; padding: 18px 24px; border-radius: 14px; text-align: center; display: none; flex-direction: column; gap: 12px; z-index: 10; min-width: 240px; }
+  .toast.show { display: flex; }
+  .toast button { background: #3b82f6; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <span id="lvlText">第 1 关（新手爽关）</span>
+    <span class="hearts" id="hpText">❤️❤️❤️</span>
+  </div>
+
+  <canvas id="game" width="380" height="380"></canvas>
+
+  <div class="tools">
+    <button class="tool-btn" id="btnScissor" onclick="toggleScissor()">✂️ 强力剪刀<small>看广告剪任意线</small></button>
+    <button class="tool-btn" onclick="useHint()">💡 高亮提示<small>看广告找可抽线</small></button>
+    <button class="tool-btn" onclick="loadLevel(level)">🔄 重开本关<small>重新洗牌</small></button>
+  </div>
+
+  <div class="toast" id="modal">
+    <div id="modalTitle" style="font-size:18px;font-weight:700;"></div>
+    <div id="modalSub" style="font-size:13px;color:#cbd5e1;"></div>
+    <button id="modalBtn"></button>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const COLORS = ['#ff595e','#ff924c','#ffca3a','#8ac926','#1982c4','#6a4c93','#ec4899','#14b8a6'];
+const DIRS = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
+
+let level = 1, hp = 3, gridSize = 6, cellPx = 56, pad = 22;
+let cables = [], scissorMode = false, hintId = null;
+
+// 极简 WebAudio 合成音效（零外部音频文件）
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, endFreq, dur, type = 'sine') {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+// 模拟微信激励视频广告回调（上线时替换为 wx.createRewardedVideoAd）
+function watchRewardAd(reason, onSuccess) {
+  playTone(520, 780, 0.12);
+  onSuccess();
+}
+
+// 逆向插入算法：保证 100% 有解
+function generateLevel(lvl) {
+  gridSize = lvl === 1 ? 5 : (lvl === 2 ? 8 : Math.min(10, 7 + Math.floor(lvl / 2)));
+  const targetCount = lvl === 1 ? 4 : (lvl === 2 ? 14 : Math.min(24, 12 + lvl * 2));
+  cellPx = Math.floor((canvas.width - pad * 2) / gridSize);
+  const grid = Array.from({length: gridSize}, () => Array(gridSize).fill(0));
+  const list = [];
+
+  for (let id = 1; id <= targetCount; id++) {
+    let placed = false;
+    for (let attempt = 0; attempt < 180 && !placed; attempt++) {
+      const hx = Math.floor(Math.random() * gridSize);
+      const hy = Math.floor(Math.random() * gridSize);
+      if (grid[hy][hx] !== 0) continue;
+      const dir = DIRS[Math.floor(Math.random() * 4)];
+
+      // 1. 校验头部出口射线是否完全无阻挡（保证本线一定可优先抽出）
+      let clear = true, raySet = new Set();
+      for (let x = hx + dir.dx, y = hy + dir.dy; x >= 0 && x < gridSize && y >= 0 && y < gridSize; x += dir.dx, y += dir.dy) {
+        if (grid[y][x] !== 0) { clear = false; break; }
+        raySet.add(`${x},${y}`);
+      }
+      if (!clear) continue;
+
+      // 2. 向后生长折线身体（不能踩到自己的出口射线）
+      const segs = [{x: hx, y: hy}];
+      const maxLen = lvl === 1 ? 3 : 2 + Math.floor(Math.random() * 4);
+      let cx = hx, cy = hy;
+      for (let step = 1; step < maxLen; step++) {
+        const cands = DIRS.map(d => ({x: cx + d.dx, y: cy + d.dy})).filter(p =>
+          p.x >= 0 && p.x < gridSize && p.y >= 0 && p.y < gridSize &&
+          grid[p.y][p.x] === 0 && !raySet.has(`${p.x},${p.y}`) &&
+          !segs.some(s => s.x === p.x && s.y === p.y)
+        );
+        if (!cands.length) break;
+        const next = cands[Math.floor(Math.random() * cands.length)];
+        segs.push(next); cx = next.x; cy = next.y;
+      }
+      if (segs.length < 2) continue;
+
+      segs.forEach(s => grid[s.y][s.x] = id);
+      list.push({
+        id, segs, dir, color: COLORS[(id - 1) % COLORS.length],
+        state: 'idle', slide: 0, shake: 0
+      });
+      placed = true;
+    }
+  }
+  return list;
+}
+
+function isCableBlocked(cable) {
+  const head = cable.segs[0];
+  for (let x = head.x + cable.dir.dx, y = head.y + cable.dir.dy; x >= 0 && x < gridSize && y >= 0 && y < gridSize; x += cable.dir.dx, y += cable.dir.dy) {
+    for (const other of cables) {
+      if (other.id === cable.id || other.state === 'gone' || other.state === 'sliding') continue;
+      if (other.segs.some(s => s.x === x && s.y === y)) return true;
+    }
+  }
+  return false;
+}
+
+function loadLevel(lvl) {
+  level = lvl; hp = 3; scissorMode = false; hintId = null;
+  document.getElementById('btnScissor').classList.remove('active');
+  document.getElementById('modal').classList.remove('show');
+  cables = generateLevel(lvl);
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('lvlText').textContent = level === 1 ? '第 1 关（新手爽关）' : `第 ${level} 关（剩 ${cables.filter(c=>c.state==='idle').length} 根）`;
+  document.getElementById('hpText').textContent = '❤️'.repeat(hp) + '🖤'.repeat(3 - hp);
+}
+
+function toggleScissor() {
+  if (!scissorMode) {
+    watchRewardAd('scissor', () => {
+      scissorMode = true;
+      document.getElementById('btnScissor').classList.add('active');
+    });
+  } else {
+    scissorMode = false;
+    document.getElementById('btnScissor').classList.remove('active');
+  }
+}
+
+function useHint() {
+  watchRewardAd('hint', () => {
+    const solvable = cables.find(c => c.state === 'idle' && !isCableBlocked(c));
+    if (solvable) hintId = solvable.id;
+  });
+}
+
+function showModal(title, sub, btnText, onClick) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalSub').textContent = sub;
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = btnText; btn.onclick = onClick;
+  document.getElementById('modal').classList.add('show');
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const gx = Math.floor((e.clientX - rect.left - pad) / cellPx);
+  const gy = Math.floor((e.clientY - rect.top - pad) / cellPx);
+  const hit = cables.find(c => c.state === 'idle' && c.segs.some(s => s.x === gx && s.y === gy));
+  if (!hit) return;
+
+  if (scissorMode) {
+    hit.state = 'gone'; scissorMode = false; hintId = null;
+    document.getElementById('btnScissor').classList.remove('active');
+    playTone(900, 300, 0.14, 'triangle');
+    checkWin(); updateHUD(); return;
+  }
+
+  if (!isCableBlocked(hit)) {
+    hit.state = 'sliding'; hintId = null;
+    playTone(360, 880, 0.13);
+    // 微信小游戏环境可加：if (typeof wx !== 'undefined') wx.vibrateShort({ type: 'light' });
+  } else {
+    hit.shake = 12; hp--;
+    playTone(180, 90, 0.18, 'sawtooth');
+    updateHUD();
+    if (hp <= 0) {
+      showModal('就差一点点！', '看一段激励广告立即满血复活继续当前残局', '📺 看广告满血复活', () => {
+        watchRewardAd('revive', () => { hp = 3; document.getElementById('modal').classList.remove('show'); updateHUD(); });
+      });
+    }
+  }
+});
+
+function checkWin() {
+  if (cables.every(c => c.state !== 'idle')) {
+    setTimeout(() => {
+      playTone(523, 1046, 0.25);
+      showModal(`🎉 第 ${level} 关通关！`, level === 1 ? '热身结束，第 2 关难度飙升！' : '极度解压，继续挑战下一关', '下一关', () => loadLevel(level + 1));
+    }, 260);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // 背景网格点
+  ctx.fillStyle = '#e5e0d5';
+  for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) {
+    ctx.beginPath();
+    ctx.arc(pad + x * cellPx + cellPx / 2, pad + y * cellPx + cellPx / 2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const c of cables) {
+    if (c.state === 'gone') continue;
+    let ox = 0, oy = 0;
+    if (c.state === 'sliding') {
+      c.slide += 24;
+      ox = c.dir.dx * c.slide; oy = c.dir.dy * c.slide;
+      if (c.slide > canvas.width + 80) { c.state = 'gone'; checkWin(); updateHUD(); continue; }
+    } else if (c.shake > 0) {
+      const s = Math.sin(c.shake * 1.4) * 5;
+      ox = c.dir.dx * s; oy = c.dir.dy * s; c.shake--;
+    }
+
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = cellPx * 0.44;
+    ctx.strokeStyle = (hintId === c.id && Math.floor(Date.now() / 180) % 2 === 0) ? '#111827' : c.color;
+    ctx.beginPath();
+    c.segs.forEach((p, idx) => {
+      const px = pad + p.x * cellPx + cellPx / 2 + ox;
+      const py = pad + p.y * cellPx + cellPx / 2 + oy;
+      idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    // 绘制头部方向箭头
+    const h = c.segs[0];
+    const hx = pad + h.x * cellPx + cellPx / 2 + ox;
+    const hy = pad + h.y * cellPx + cellPx / 2 + oy;
+    ctx.translate(hx, hy);
+    ctx.rotate(Math.atan2(c.dir.dy, c.dir.dx));
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(7, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  requestAnimationFrame(draw);
+}
+
+loadLevel(1);
+draw();
+</script>
+</body>
+</html>
