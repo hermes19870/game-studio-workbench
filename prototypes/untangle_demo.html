@@ -1,264 +1,1082 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-<title>拆解强迫症 - 原生 Canvas 白盒版</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { background: #f4f1ea; color: #2b2d42; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100vh; padding: 16px 12px 24px; overflow: hidden; }
-  .hud { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; }
-  .hearts { color: #ef4444; letter-spacing: 3px; font-size: 18px; }
-  canvas { background: #fffdf9; border-radius: 18px; box-shadow: 0 10px 30px rgba(43,45,66,.08); touch-action: none; }
-  .tools { width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .tool-btn { background: #fff; border: 2px solid #e2ddd3; border-radius: 12px; padding: 10px 6px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: .12s; }
-  .tool-btn.active { border-color: #ef4444; background: #fef2f2; color: #dc2626; }
-  .tool-btn small { font-size: 10px; color: #64748b; font-weight: 500; }
-  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(30,35,50,.92); color: #fff; padding: 18px 24px; border-radius: 14px; text-align: center; display: none; flex-direction: column; gap: 12px; z-index: 10; min-width: 240px; }
-  .toast.show { display: flex; }
-  .toast button { background: #3b82f6; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拆解强迫症 · 一团乱麻白盒原型</title>
+  <style>
+    :root {
+      --bg: #1e1b18;
+      --mat-light: #f6efe2;
+      --mat-dark: #e6dac4;
+      --ink: #2b241d;
+      --muted: #7a6d5d;
+      --accent: #ff6b35;
+      --mint: #2ec4b6;
+      --card: rgba(255, 252, 245, 0.92);
+      --border: rgba(70, 52, 34, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 20%, #342c24, #191512 75%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .phone-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 880px;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(160deg, var(--mat-light) 0%, var(--mat-dark) 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.5);
+      overflow: hidden;
+    }
+    @media (min-width: 500px) {
+      .phone-shell {
+        height: 94vh;
+        border-radius: 28px;
+        border: 6px solid #2b2520;
+      }
+    }
+    /* Top HUD */
+    .hud {
+      position: relative;
+      z-index: 10;
+      padding: 12px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(246,239,226,0.96) 0%, rgba(246,239,226,0) 100%);
+    }
+    .hud-left { display: flex; align-items: center; gap: 8px; }
+    .badge {
+      background: var(--ink);
+      color: #fff8ee;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .counter-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .hud-right { display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .sub-bar {
+      position: relative;
+      z-index: 10;
+      padding: 0 14px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-toast {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 20;
+      background: rgba(43, 36, 29, 0.9);
+      color: #fff9f0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    }
+    .status-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    /* Stage */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    canvas#nestCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    /* Cable Legend Strip */
+    .legend-strip {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 4px 12px 6px;
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.68);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .legend-chip.cleared {
+      opacity: 0.35;
+      text-decoration: line-through;
+      transform: scale(0.94);
+    }
+    .legend-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+    }
+    /* Bottom IAA Toolbar */
+    .toolbar {
+      position: relative;
+      z-index: 10;
+      padding: 8px 14px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: linear-gradient(0deg, rgba(230,218,196,0.98) 0%, rgba(230,218,196,0.2) 100%);
+    }
+    .tool-btn {
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 14px;
+      padding: 9px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--ink);
+      box-shadow: 0 4px 10px rgba(43,36,29,0.08);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+    }
+    .tool-btn:hover { background: #ffffff; }
+    .tool-btn:active { transform: translateY(1px) scale(0.97); }
+    .tool-btn.active {
+      border-color: var(--accent);
+      background: #fff3ec;
+      box-shadow: 0 0 0 2px rgba(255,107,53,0.25);
+    }
+    .tool-ico { font-size: 18px; line-height: 1; }
+    .tool-name { font-size: 12px; font-weight: 700; }
+    .tool-tag {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    /* Victory Modal */
+    .win-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(30, 24, 18, 0.56);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .win-overlay.show { display: flex; }
+    .win-card {
+      width: 100%;
+      max-width: 320px;
+      background: #fffaf2;
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+    .win-emoji { font-size: 42px; margin-bottom: 6px; }
+    .win-title { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+    .win-desc { font-size: 13px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .win-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ff7847, #ff5424);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(255,84,36,0.35);
+    }
+    .win-btn:active { transform: scale(0.98); }
+  </style>
 </head>
 <body>
-  <div class="hud">
-    <span id="lvlText">第 1 关（新手爽关）</span>
-    <span class="hearts" id="hpText">❤️❤️❤️</span>
+  <div class="phone-shell">
+    <div class="hud">
+      <div class="hud-left">
+        <span class="badge" id="levelBadge">第 1 团乱麻</span>
+        <span class="counter-pill" id="remainPill">剩余 6 / 6 根</span>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="soundBtn" title="音效开关">🔊</button>
+        <button class="icon-btn" id="restartBtn" title="重置本局">↺</button>
+      </div>
+    </div>
+    <div class="sub-bar">
+      <span id="tipText">观察压叠顺序，抽出最上方未被压住的线</span>
+      <span id="movesText">步数 0</span>
+    </div>
+
+    <div class="status-toast" id="toast"></div>
+
+    <div class="stage-wrap">
+      <canvas id="nestCanvas"></canvas>
+    </div>
+
+    <div class="legend-strip" id="legendStrip"></div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="toolScissors">
+        <span class="tool-ico">✂️</span>
+        <span class="tool-name">强力剪刀</span>
+        <span class="tool-tag" id="scissorsTag">广告解锁 · 强抽1根</span>
+      </button>
+      <button class="tool-btn" id="toolHint">
+        <span class="tool-ico">💡</span>
+        <span class="tool-name">高亮提示</span>
+        <span class="tool-tag">指出可抽好线</span>
+      </button>
+      <button class="tool-btn" id="toolShuffle">
+        <span class="tool-ico">🔄</span>
+        <span class="tool-name">重揉一团</span>
+        <span class="tool-tag">重新打散压叠</span>
+      </button>
+    </div>
+
+    <div class="win-overlay" id="winOverlay">
+      <div class="win-card">
+        <div class="win-emoji">✨🧶✨</div>
+        <h2 class="win-title">桌面彻底清爽了！</h2>
+        <p class="win-desc" id="winStats">共抽出 6 根纠缠数码线，极度舒适！</p>
+        <button class="win-btn" id="nextLevelBtn">挑战下一团乱麻</button>
+      </div>
+    </div>
   </div>
 
-  <canvas id="game" width="380" height="380"></canvas>
+  <script>
+    (() => {
+      const canvas = document.getElementById('nestCanvas');
+      const ctx = canvas.getContext('2d');
+      const levelBadge = document.getElementById('levelBadge');
+      const remainPill = document.getElementById('remainPill');
+      const movesText = document.getElementById('movesText');
+      const tipText = document.getElementById('tipText');
+      const legendStrip = document.getElementById('legendStrip');
+      const toastEl = document.getElementById('toast');
+      const winOverlay = document.getElementById('winOverlay');
+      const winStats = document.getElementById('winStats');
+      const soundBtn = document.getElementById('soundBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const nextLevelBtn = document.getElementById('nextLevelBtn');
+      const toolScissors = document.getElementById('toolScissors');
+      const toolHint = document.getElementById('toolHint');
+      const toolShuffle = document.getElementById('toolShuffle');
+      const scissorsTag = document.getElementById('scissorsTag');
 
-  <div class="tools">
-    <button class="tool-btn" id="btnScissor" onclick="toggleScissor()">✂️ 强力剪刀<small>看广告剪任意线</small></button>
-    <button class="tool-btn" onclick="useHint()">💡 高亮提示<small>看广告找可抽线</small></button>
-    <button class="tool-btn" onclick="loadLevel(level)">🔄 重开本关<small>重新洗牌</small></button>
-  </div>
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let W = 400, H = 540;
+      let level = 1;
+      let moves = 0;
+      let soundOn = true;
+      let scissorsMode = false;
+      let hintCableId = null;
+      let hintTimer = 0;
+      let cables = [];
+      let particles = [];
+      let blockedFlash = null; // { x, y, t, cableId }
+      let audioCtx = null;
 
-  <div class="toast" id="modal">
-    <div id="modalTitle" style="font-size:18px;font-weight:700;"></div>
-    <div id="modalSub" style="font-size:13px;color:#cbd5e1;"></div>
-    <button id="modalBtn"></button>
-  </div>
+      // 6 Iconic Tactile Cables matching cover-untangle.jpg
+      const CABLE_SPECS = [
+        {
+          id: 'mouse',
+          name: '珊瑚红鼠标线',
+          color: '#E94F37',
+          stripe: '#F9E6D8',
+          width: 11,
+          kind: 'mouse'
+        },
+        {
+          id: 'typec',
+          name: '薄荷绿Type-C',
+          color: '#2EC4B6',
+          stripe: '#EAFBF8',
+          width: 10.5,
+          kind: 'typec'
+        },
+        {
+          id: 'coiled',
+          name: '鹅黄螺旋航插线',
+          color: '#F4B942',
+          stripe: '#FFF3C4',
+          width: 14,
+          kind: 'coiled'
+        },
+        {
+          id: 'earbuds',
+          name: '晴空蓝3.5耳机',
+          color: '#56B4E9',
+          stripe: '#FFFFFF',
+          width: 8.5,
+          kind: 'earbuds'
+        },
+        {
+          id: 'power',
+          name: '薰衣草磁环电源',
+          color: '#9B7EDE',
+          stripe: '#D7C9F7',
+          width: 13.5,
+          kind: 'power'
+        },
+        {
+          id: 'paracord',
+          name: '亮橘伞绳快充',
+          color: '#FF7828',
+          stripe: '#FFB980',
+          width: 11.5,
+          kind: 'paracord'
+        }
+      ];
 
-<script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const COLORS = ['#ff595e','#ff924c','#ffca3a','#8ac926','#1982c4','#6a4c93','#ec4899','#14b8a6'];
-const DIRS = [{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
-
-let level = 1, hp = 3, gridSize = 6, cellPx = 56, pad = 22;
-let cables = [], scissorMode = false, hintId = null;
-
-// 极简 WebAudio 合成音效（零外部音频文件）
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playTone(freq, endFreq, dur, type = 'sine') {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
-  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + dur);
-}
-
-// 模拟微信激励视频广告回调（上线时替换为 wx.createRewardedVideoAd）
-function watchRewardAd(reason, onSuccess) {
-  playTone(520, 780, 0.12);
-  onSuccess();
-}
-
-// 逆向插入算法：保证 100% 有解
-function generateLevel(lvl) {
-  gridSize = lvl === 1 ? 5 : (lvl === 2 ? 8 : Math.min(10, 7 + Math.floor(lvl / 2)));
-  const targetCount = lvl === 1 ? 4 : (lvl === 2 ? 14 : Math.min(24, 12 + lvl * 2));
-  cellPx = Math.floor((canvas.width - pad * 2) / gridSize);
-  const grid = Array.from({length: gridSize}, () => Array(gridSize).fill(0));
-  const list = [];
-
-  for (let id = 1; id <= targetCount; id++) {
-    let placed = false;
-    for (let attempt = 0; attempt < 180 && !placed; attempt++) {
-      const hx = Math.floor(Math.random() * gridSize);
-      const hy = Math.floor(Math.random() * gridSize);
-      if (grid[hy][hx] !== 0) continue;
-      const dir = DIRS[Math.floor(Math.random() * 4)];
-
-      // 1. 校验头部出口射线是否完全无阻挡（保证本线一定可优先抽出）
-      let clear = true, raySet = new Set();
-      for (let x = hx + dir.dx, y = hy + dir.dy; x >= 0 && x < gridSize && y >= 0 && y < gridSize; x += dir.dx, y += dir.dy) {
-        if (grid[y][x] !== 0) { clear = false; break; }
-        raySet.add(`${x},${y}`);
+      function initAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
       }
-      if (!clear) continue;
 
-      // 2. 向后生长折线身体（不能踩到自己的出口射线）
-      const segs = [{x: hx, y: hy}];
-      const maxLen = lvl === 1 ? 3 : 2 + Math.floor(Math.random() * 4);
-      let cx = hx, cy = hy;
-      for (let step = 1; step < maxLen; step++) {
-        const cands = DIRS.map(d => ({x: cx + d.dx, y: cy + d.dy})).filter(p =>
-          p.x >= 0 && p.x < gridSize && p.y >= 0 && p.y < gridSize &&
-          grid[p.y][p.x] === 0 && !raySet.has(`${p.x},${p.y}`) &&
-          !segs.some(s => s.x === p.x && s.y === p.y)
-        );
-        if (!cands.length) break;
-        const next = cands[Math.floor(Math.random() * cands.length)];
-        segs.push(next); cx = next.x; cy = next.y;
+      function playSound(type, pitchIdx = 0) {
+        if (!soundOn) return;
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'pull') {
+          const base = 360 + pitchIdx * 55;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.16);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (type === 'blocked') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.12);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + i * 0.08);
+            g.gain.setValueAtTime(0.14, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + i * 0.08);
+            o.stop(now + i * 0.08 + 0.36);
+          });
+        }
       }
-      if (segs.length < 2) continue;
 
-      segs.forEach(s => grid[s.y][s.x] = id);
-      list.push({
-        id, segs, dir, color: COLORS[(id - 1) % COLORS.length],
-        state: 'idle', slide: 0, shake: 0
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      // Catmull-Rom spline sampling
+      function sampleCatmullRom(pts, samplesPerSeg = 22) {
+        const out = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[Math.max(0, i - 1)];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[Math.min(pts.length - 1, i + 2)];
+          for (let j = 0; j < samplesPerSeg; j++) {
+            const t = j / samplesPerSeg;
+            const t2 = t * t;
+            const t3 = t2 * t;
+            const x = 0.5 * (
+              (2 * p1.x) +
+              (-p0.x + p2.x) * t +
+              (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+              (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
+            );
+            const y = 0.5 * (
+              (2 * p1.y) +
+              (-p0.y + p2.y) * t +
+              (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+              (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
+            );
+            out.push({ x, y });
+          }
+        }
+        out.push({ ...pts[pts.length - 1] });
+        return out;
+      }
+
+      function generateTangledNest(existingSpecs = CABLE_SPECS) {
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const minDim = Math.min(W, H);
+        const outerR = minDim * 0.40;
+        const innerR = minDim * (0.17 + Math.min(level - 1, 4) * 0.015);
+
+        // Shuffle z-orders so each level/shuffle feels fresh, while keeping paracord or top random
+        const zOrder = existingSpecs.map((_, idx) => idx);
+        for (let i = zOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [zOrder[i], zOrder[j]] = [zOrder[j], zOrder[i]];
+        }
+
+        const count = existingSpecs.length;
+        const baseAngleOffset = Math.random() * Math.PI * 2;
+
+        return existingSpecs.map((spec, idx) => {
+          const a1 = baseAngleOffset + (idx / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+          // Exit angle roughly across the central rat's nest (120deg - 230deg away)
+          const a2 = a1 + Math.PI * (0.75 + Math.random() * 0.55);
+
+          const start = {
+            x: cx + Math.cos(a1) * outerR,
+            y: cy + Math.sin(a1) * outerR
+          };
+          const end = {
+            x: cx + Math.cos(a2) * outerR,
+            y: cy + Math.sin(a2) * outerR
+          };
+
+          // 3 or 4 interior knot control points that weave through the center nest
+          const midA1 = a1 + (Math.random() > 0.5 ? 0.9 : -0.9);
+          const midA2 = a2 + (Math.random() > 0.5 ? 1.1 : -1.1);
+          const p1 = {
+            x: cx + Math.cos(midA1) * innerR * (0.65 + Math.random() * 0.5),
+            y: cy + Math.sin(midA1) * innerR * (0.65 + Math.random() * 0.5)
+          };
+          const centerTwist = {
+            x: cx + (Math.random() - 0.5) * innerR * 0.9,
+            y: cy + (Math.random() - 0.5) * innerR * 0.9
+          };
+          const p2 = {
+            x: cx + Math.cos(midA2) * innerR * (0.65 + Math.random() * 0.5),
+            y: cy + Math.sin(midA2) * innerR * (0.65 + Math.random() * 0.5)
+          };
+
+          const ctrl = [start, p1, centerTwist, p2, end];
+          const points = sampleCatmullRom(ctrl, 26);
+
+          return {
+            ...spec,
+            z: zOrder[idx],
+            ctrl,
+            points,
+            state: 'idle', // 'idle' | 'pulling' | 'done'
+            pullProgress: 0,
+            shudder: 0
+          };
+        });
+      }
+
+      function findBlockers(target) {
+        const blockers = [];
+        const active = cables.filter(c => c.state === 'idle' && c.id !== target.id && c.z > target.z);
+        for (const other of active) {
+          const threshold = (target.width + other.width) * 0.54;
+          const thSq = threshold * threshold;
+          let hitPt = null;
+          // Skip extreme 6 endpoints so touching near edge ports doesn't false-block
+          for (let i = 6; i < target.points.length - 6; i += 2) {
+            const p = target.points[i];
+            for (let j = 6; j < other.points.length - 6; j += 2) {
+              const q = other.points[j];
+              const dx = p.x - q.x;
+              const dy = p.y - q.y;
+              if (dx * dx + dy * dy < thSq) {
+                hitPt = { x: (p.x + q.x) * 0.5, y: (p.y + q.y) * 0.5 };
+                break;
+              }
+            }
+            if (hitPt) break;
+          }
+          if (hitPt) blockers.push({ cable: other, pt: hitPt });
+        }
+        return blockers;
+      }
+
+      function getFreeCables() {
+        return cables
+          .filter(c => c.state === 'idle' && findBlockers(c).length === 0)
+          .sort((a, b) => b.z - a.z);
+      }
+
+      function updateHUD() {
+        const remain = cables.filter(c => c.state !== 'done').length;
+        levelBadge.textContent = `第 ${level} 团乱麻`;
+        remainPill.textContent = `剩余 ${remain} / ${cables.length} 根`;
+        movesText.textContent = `步数 ${moves}`;
+
+        legendStrip.innerHTML = '';
+        for (const c of cables) {
+          const chip = document.createElement('span');
+          chip.className = 'legend-chip' + (c.state === 'done' ? ' cleared' : '');
+          chip.innerHTML = `<span class="legend-dot" style="background:${c.color}"></span>${c.name}`;
+          legendStrip.appendChild(chip);
+        }
+      }
+
+      function spawnConfetti() {
+        const colors = ['#E94F37', '#2EC4B6', '#F4B942', '#56B4E9', '#9B7EDE', '#FF7828'];
+        for (let i = 0; i < 65; i++) {
+          particles.push({
+            x: W * 0.5 + (Math.random() - 0.5) * 80,
+            y: H * 0.45 + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 7,
+            vy: -Math.random() * 6 - 2,
+            size: 4 + Math.random() * 5,
+            color: colors[i % colors.length],
+            life: 1
+          });
+        }
+      }
+
+      function extractCable(cable, forced = false) {
+        cable.state = 'pulling';
+        cable.pullProgress = 0;
+        moves++;
+        hintCableId = null;
+        const doneCount = cables.filter(c => c.state !== 'idle').length;
+        playSound('pull', doneCount);
+        navigator.vibrate?.([15, 18, 15]);
+        showToast(forced ? `✂️ 强行剪抽：${cable.name}` : `✨ 抽出 ${cable.name}！`);
+        updateHUD();
+      }
+
+      function tryPickCable(x, y) {
+        // Test from top-most z to bottom-most z
+        const candidates = cables
+          .filter(c => c.state === 'idle')
+          .sort((a, b) => b.z - a.z);
+
+        let picked = null;
+        let bestDist = Infinity;
+        for (const c of candidates) {
+          const hitR = Math.max(20, c.width * 1.55);
+          for (let i = 0; i < c.points.length; i++) {
+            const p = c.points[i];
+            const d = Math.hypot(p.x - x, p.y - y);
+            if (d <= hitR && d < bestDist) {
+              bestDist = d;
+              picked = c;
+            }
+          }
+          if (picked) break; // top-most hit wins
+        }
+
+        if (!picked) return;
+
+        if (scissorsMode) {
+          scissorsMode = false;
+          toolScissors.classList.remove('active');
+          scissorsTag.textContent = '广告解锁 · 强抽1根';
+          extractCable(picked, true);
+          return;
+        }
+
+        const blockers = findBlockers(picked);
+        if (blockers.length === 0) {
+          extractCable(picked, false);
+        } else {
+          picked.shudder = 1.0;
+          blockedFlash = {
+            x: blockers[0].pt.x,
+            y: blockers[0].pt.y,
+            t: 1.0,
+            cableId: picked.id
+          };
+          playSound('blocked');
+          navigator.vibrate?.(35);
+          showToast(`被上方的「${blockers[0].cable.name}」压住了！`);
+        }
+      }
+
+      // Drawing Helpers for 6 iconic tactile cables
+      function strokePolyline(pts, width, color, lineCap = 'round') {
+        if (pts.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.lineWidth = width;
+        ctx.lineCap = lineCap;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      }
+
+      function drawCoiledCable(pts, width, color, stripe) {
+        // Draw core shadow + sinusoidal/helical spring loops along the path
+        strokePolyline(pts, width * 0.45, '#d19822');
+        for (let i = 1; i < pts.length - 1; i += 2) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          const dx = curr.x - prev.x;
+          const dy = curr.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const r = width * 0.68;
+
+          ctx.beginPath();
+          ctx.moveTo(curr.x - nx * r, curr.y - ny * r);
+          ctx.lineTo(curr.x + nx * r, curr.y + ny * r);
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = i % 4 === 1 ? color : stripe;
+          ctx.stroke();
+        }
+        // Silver Aviator Coupler near the middle
+        const mid = pts[Math.floor(pts.length * 0.5)];
+        const midNext = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.5) + 2)];
+        const ang = Math.atan2(midNext.y - mid.y, midNext.x - mid.x);
+        ctx.save();
+        ctx.translate(mid.x, mid.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#c8ced6';
+        ctx.strokeStyle = '#6f7782';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-14, -7, 28, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#8b939e';
+        ctx.fillRect(-3, -7, 6, 14);
+        ctx.restore();
+      }
+
+      function drawEndpoints(cable, pts) {
+        if (pts.length < 4) return;
+        const pStart = pts[0];
+        const pStartNext = pts[Math.min(3, pts.length - 1)];
+        const angStart = Math.atan2(pStartNext.y - pStart.y, pStartNext.x - pStart.x);
+
+        const pEnd = pts[pts.length - 1];
+        const pEndPrev = pts[Math.max(0, pts.length - 4)];
+        const angEnd = Math.atan2(pEnd.y - pEndPrev.y, pEnd.x - pEndPrev.x);
+
+        // Start peripheral / plug
+        ctx.save();
+        ctx.translate(pStart.x, pStart.y);
+        ctx.rotate(angStart);
+        if (cable.kind === 'mouse') {
+          // Coral-red & cream ergonomic mouse body
+          ctx.fillStyle = '#E94F37';
+          ctx.strokeStyle = '#9c2b1a';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(-14, 0, 18, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff5eb';
+          ctx.fillRect(-20, -2.5, 9, 5);
+        } else if (cable.kind === 'earbuds') {
+          // Gold 3.5mm 3-ring jack
+          ctx.fillStyle = '#f5f7fa';
+          ctx.strokeStyle = '#b4c0cc';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-10, -4.5, 14, 9, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e5b84b';
+          ctx.fillRect(-22, -2, 12, 4);
+        } else if (cable.kind === 'power') {
+          // Rounded lightning-embossed 2-prong plug
+          ctx.fillStyle = '#8b6cd4';
+          ctx.strokeStyle = '#5c41a3';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(-16, -9, 20, 18, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#d8dce3';
+          ctx.fillRect(-25, -5, 9, 2.8);
+          ctx.fillRect(-25, 2.2, 9, 2.8);
+        } else {
+          // Brushed aluminum USB/Type-C head
+          ctx.fillStyle = '#d8dee6';
+          ctx.strokeStyle = '#6c7682';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-12, -5.5, 15, 11, 3);
+          ctx.fill();
+          ctx.stroke();
+          if (cable.kind === 'typec') {
+            ctx.fillStyle = '#25e67a';
+            ctx.beginPath();
+            ctx.arc(-5, 0, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // End plug / earbud
+        ctx.save();
+        ctx.translate(pEnd.x, pEnd.y);
+        ctx.rotate(angEnd);
+        if (cable.kind === 'earbuds') {
+          // Dual earbud shells
+          ctx.fillStyle = '#56B4E9';
+          ctx.strokeStyle = '#2c7fb3';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(8, -6, 6, 0, Math.PI * 2);
+          ctx.arc(10, 6, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(11, -6, 2.5, 0, Math.PI * 2);
+          ctx.arc(13, 6, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Metal USB/Type-C tip
+          ctx.fillStyle = cable.kind === 'paracord' ? '#3d444d' : '#cfd6de';
+          ctx.strokeStyle = '#59616b';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(-3, -5, 14, 10, 2.5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e5ebf2';
+          ctx.fillRect(11, -3, 7, 6);
+        }
+        ctx.restore();
+
+        // Extra inline details: power cable 2 ferrite chokes
+        if (cable.kind === 'power' && pts.length > 30) {
+          [0.32, 0.7].forEach(frac => {
+            const idx = Math.floor(pts.length * frac);
+            const p = pts[idx];
+            const pn = pts[Math.min(pts.length - 1, idx + 2)];
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(Math.atan2(pn.y - p.y, pn.x - p.x));
+            ctx.fillStyle = '#33303a';
+            ctx.beginPath();
+            ctx.roundRect(-9, -8, 18, 16, 4);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
+      }
+
+      function drawCable(cable, time) {
+        if (cable.state === 'done') return;
+
+        let pts = cable.points;
+        let alpha = 1;
+        if (cable.state === 'pulling') {
+          // Snake-reeling extraction along its own curve
+          const ease = 1 - Math.pow(1 - cable.pullProgress, 2.2);
+          const cutIdx = Math.min(pts.length - 2, Math.floor(ease * (pts.length - 2)));
+          pts = pts.slice(cutIdx);
+          alpha = Math.max(0, 1 - Math.max(0, cable.pullProgress - 0.55) * 2.2);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (cable.shudder > 0.01) {
+          const sx = Math.sin(time * 0.07) * cable.shudder * 5;
+          const sy = Math.cos(time * 0.09) * cable.shudder * 3;
+          ctx.translate(sx, sy);
+        }
+
+        // Hint glow if active
+        if (hintCableId === cable.id) {
+          const pulse = 0.5 + 0.5 * Math.sin(time * 0.01);
+          ctx.save();
+          ctx.shadowColor = '#2ec4b6';
+          ctx.shadowBlur = 14 + pulse * 10;
+          strokePolyline(pts, cable.width + 6, 'rgba(46, 196, 182, 0.45)');
+          ctx.restore();
+        }
+
+        // 3D Drop Shadow onto desk mat & lower cables
+        ctx.save();
+        ctx.shadowColor = 'rgba(38, 25, 14, 0.34)';
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 6;
+        strokePolyline(pts, cable.width, cable.color);
+        ctx.restore();
+
+        // Tactile surface texture
+        if (cable.kind === 'coiled') {
+          drawCoiledCable(pts, cable.width, cable.color, cable.stripe);
+        } else {
+          // Base body
+          strokePolyline(pts, cable.width, cable.color);
+          // Braided / paracord dashed texture
+          if (cable.kind === 'mouse' || cable.kind === 'typec' || cable.kind === 'paracord') {
+            ctx.save();
+            ctx.setLineDash([5, 6]);
+            strokePolyline(pts, cable.width * 0.48, cable.stripe);
+            ctx.restore();
+          } else if (cable.kind === 'power') {
+            // Flat ribbon center groove
+            strokePolyline(pts, cable.width * 0.28, cable.stripe);
+          }
+          // Glossy top specular rim
+          ctx.save();
+          ctx.translate(-1, -1.8);
+          strokePolyline(pts, cable.width * 0.24, 'rgba(255,255,255,0.38)');
+          ctx.restore();
+        }
+
+        drawEndpoints(cable, pts);
+        ctx.restore();
+      }
+
+      function render(time = 0) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Desk mat subtle stitched frame
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 108, 82, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.roundRect(14, 10, W - 28, H - 20, 22);
+        ctx.stroke();
+        ctx.restore();
+
+        // Update animations
+        let anyDoneJustNow = false;
+        for (const c of cables) {
+          if (c.shudder > 0) {
+            c.shudder = Math.max(0, c.shudder - 0.06);
+          }
+          if (c.state === 'pulling') {
+            c.pullProgress += 0.045;
+            if (c.pullProgress >= 1) {
+              c.state = 'done';
+              anyDoneJustNow = true;
+            }
+          }
+        }
+        if (anyDoneJustNow) {
+          updateHUD();
+          if (cables.every(c => c.state === 'done')) {
+            playSound('win');
+            spawnConfetti();
+            winStats.textContent = `仅用 ${moves} 步理顺这团乱麻，极度舒适！`;
+            setTimeout(() => winOverlay.classList.add('show'), 280);
+          }
+        }
+
+        // Strict bottom-to-top Z draw order
+        const sorted = [...cables].sort((a, b) => a.z - b.z);
+        for (const c of sorted) {
+          drawCable(c, time);
+        }
+
+        // Blocked intersection flash
+        if (blockedFlash && blockedFlash.t > 0) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 65, 40, ${blockedFlash.t})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(blockedFlash.x, blockedFlash.y, 12 + (1 - blockedFlash.t) * 16, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          blockedFlash.t -= 0.045;
+        }
+
+        // Confetti particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.22;
+          p.life -= 0.015;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size * 0.7);
+          ctx.restore();
+        }
+
+        if (hintTimer > 0) {
+          hintTimer--;
+          if (hintTimer === 0) hintCableId = null;
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = Math.max(280, rect.width);
+        H = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (cables.length === 0) {
+          startLevel(1);
+        }
+      }
+
+      function startLevel(lvl) {
+        level = lvl;
+        moves = 0;
+        scissorsMode = false;
+        hintCableId = null;
+        toolScissors.classList.remove('active');
+        scissorsTag.textContent = '广告解锁 · 强抽1根';
+        winOverlay.classList.remove('show');
+        cables = generateTangledNest(CABLE_SPECS);
+        updateHUD();
+      }
+
+      // Events
+      canvas.addEventListener('pointerdown', (e) => {
+        initAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        tryPickCable(x, y);
       });
-      placed = true;
-    }
-  }
-  return list;
-}
 
-function isCableBlocked(cable) {
-  const head = cable.segs[0];
-  for (let x = head.x + cable.dir.dx, y = head.y + cable.dir.dy; x >= 0 && x < gridSize && y >= 0 && y < gridSize; x += cable.dir.dx, y += cable.dir.dy) {
-    for (const other of cables) {
-      if (other.id === cable.id || other.state === 'gone' || other.state === 'sliding') continue;
-      if (other.segs.some(s => s.x === x && s.y === y)) return true;
-    }
-  }
-  return false;
-}
-
-function loadLevel(lvl) {
-  level = lvl; hp = 3; scissorMode = false; hintId = null;
-  document.getElementById('btnScissor').classList.remove('active');
-  document.getElementById('modal').classList.remove('show');
-  cables = generateLevel(lvl);
-  updateHUD();
-}
-
-function updateHUD() {
-  document.getElementById('lvlText').textContent = level === 1 ? '第 1 关（新手爽关）' : `第 ${level} 关（剩 ${cables.filter(c=>c.state==='idle').length} 根）`;
-  document.getElementById('hpText').textContent = '❤️'.repeat(hp) + '🖤'.repeat(3 - hp);
-}
-
-function toggleScissor() {
-  if (!scissorMode) {
-    watchRewardAd('scissor', () => {
-      scissorMode = true;
-      document.getElementById('btnScissor').classList.add('active');
-    });
-  } else {
-    scissorMode = false;
-    document.getElementById('btnScissor').classList.remove('active');
-  }
-}
-
-function useHint() {
-  watchRewardAd('hint', () => {
-    const solvable = cables.find(c => c.state === 'idle' && !isCableBlocked(c));
-    if (solvable) hintId = solvable.id;
-  });
-}
-
-function showModal(title, sub, btnText, onClick) {
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalSub').textContent = sub;
-  const btn = document.getElementById('modalBtn');
-  btn.textContent = btnText; btn.onclick = onClick;
-  document.getElementById('modal').classList.add('show');
-}
-
-canvas.addEventListener('pointerdown', e => {
-  const rect = canvas.getBoundingClientRect();
-  const gx = Math.floor((e.clientX - rect.left - pad) / cellPx);
-  const gy = Math.floor((e.clientY - rect.top - pad) / cellPx);
-  const hit = cables.find(c => c.state === 'idle' && c.segs.some(s => s.x === gx && s.y === gy));
-  if (!hit) return;
-
-  if (scissorMode) {
-    hit.state = 'gone'; scissorMode = false; hintId = null;
-    document.getElementById('btnScissor').classList.remove('active');
-    playTone(900, 300, 0.14, 'triangle');
-    checkWin(); updateHUD(); return;
-  }
-
-  if (!isCableBlocked(hit)) {
-    hit.state = 'sliding'; hintId = null;
-    playTone(360, 880, 0.13);
-    // 微信小游戏环境可加：if (typeof wx !== 'undefined') wx.vibrateShort({ type: 'light' });
-  } else {
-    hit.shake = 12; hp--;
-    playTone(180, 90, 0.18, 'sawtooth');
-    updateHUD();
-    if (hp <= 0) {
-      showModal('就差一点点！', '看一段激励广告立即满血复活继续当前残局', '📺 看广告满血复活', () => {
-        watchRewardAd('revive', () => { hp = 3; document.getElementById('modal').classList.remove('show'); updateHUD(); });
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? '🔊' : '🔇';
+        showToast(soundOn ? '已开启音效' : '已静音');
       });
-    }
-  }
-});
 
-function checkWin() {
-  if (cables.every(c => c.state !== 'idle')) {
-    setTimeout(() => {
-      playTone(523, 1046, 0.25);
-      showModal(`🎉 第 ${level} 关通关！`, level === 1 ? '热身结束，第 2 关难度飙升！' : '极度解压，继续挑战下一关', '下一关', () => loadLevel(level + 1));
-    }, 260);
-  }
-}
+      restartBtn.addEventListener('click', () => {
+        startLevel(level);
+        showToast('已重置本局乱麻');
+      });
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // 背景网格点
-  ctx.fillStyle = '#e5e0d5';
-  for (let y = 0; y < gridSize; y++) for (let x = 0; x < gridSize; x++) {
-    ctx.beginPath();
-    ctx.arc(pad + x * cellPx + cellPx / 2, pad + y * cellPx + cellPx / 2, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
+      nextLevelBtn.addEventListener('click', () => {
+        startLevel(level + 1);
+      });
 
-  for (const c of cables) {
-    if (c.state === 'gone') continue;
-    let ox = 0, oy = 0;
-    if (c.state === 'sliding') {
-      c.slide += 24;
-      ox = c.dir.dx * c.slide; oy = c.dir.dy * c.slide;
-      if (c.slide > canvas.width + 80) { c.state = 'gone'; checkWin(); updateHUD(); continue; }
-    } else if (c.shake > 0) {
-      const s = Math.sin(c.shake * 1.4) * 5;
-      ox = c.dir.dx * s; oy = c.dir.dy * s; c.shake--;
-    }
+      toolScissors.addEventListener('click', () => {
+        scissorsMode = !scissorsMode;
+        toolScissors.classList.toggle('active', scissorsMode);
+        scissorsTag.textContent = scissorsMode ? '请点击任意线强抽' : '广告解锁 · 强抽1根';
+        showToast(scissorsMode ? '✂️ 强力剪刀就绪：点任意线直接抽出！' : '已取消强力剪刀');
+      });
 
-    ctx.save();
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = cellPx * 0.44;
-    ctx.strokeStyle = (hintId === c.id && Math.floor(Date.now() / 180) % 2 === 0) ? '#111827' : c.color;
-    ctx.beginPath();
-    c.segs.forEach((p, idx) => {
-      const px = pad + p.x * cellPx + cellPx / 2 + ox;
-      const py = pad + p.y * cellPx + cellPx / 2 + oy;
-      idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    });
-    ctx.stroke();
+      toolHint.addEventListener('click', () => {
+        const free = getFreeCables();
+        if (free.length > 0) {
+          hintCableId = free[0].id;
+          hintTimer = 150;
+          showToast(`💡 试试抽出「${free[0].name}」`);
+        }
+      });
 
-    // 绘制头部方向箭头
-    const h = c.segs[0];
-    const hx = pad + h.x * cellPx + cellPx / 2 + ox;
-    const hy = pad + h.y * cellPx + cellPx / 2 + oy;
-    ctx.translate(hx, hy);
-    ctx.rotate(Math.atan2(c.dir.dy, c.dir.dx));
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(7, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  requestAnimationFrame(draw);
-}
+      toolShuffle.addEventListener('click', () => {
+        const remainingSpecs = cables.filter(c => c.state === 'idle');
+        if (remainingSpecs.length === 0) return;
+        const regenerated = generateTangledNest(remainingSpecs);
+        const done = cables.filter(c => c.state === 'done');
+        cables = [...done, ...regenerated];
+        hintCableId = null;
+        updateHUD();
+        showToast('🔄 已重新揉乱剩余线缆');
+      });
 
-loadLevel(1);
-draw();
-</script>
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      requestAnimationFrame(render);
+
+      // Expose test hook for automated verification
+      window.__untangleDebug = {
+        getState: () => ({
+          level,
+          moves,
+          total: cables.length,
+          remaining: cables.filter(c => c.state !== 'done').map(c => ({ id: c.id, name: c.name, z: c.z, state: c.state })),
+          freeIds: getFreeCables().map(c => c.id)
+        }),
+        clickCablePoint: (id) => {
+          const c = cables.find(x => x.id === id && x.state === 'idle');
+          if (!c) return false;
+          const pt = c.points[Math.floor(c.points.length * 0.5)];
+          tryPickCable(pt.x, pt.y);
+          return true;
+        }
+      };
+    })();
+  </script>
 </body>
 </html>
