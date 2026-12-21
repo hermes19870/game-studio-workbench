@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d13" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Game Studio Workbench · 独立游戏制作工作台</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -33,8 +35,11 @@
 
   <!-- App Shell -->
   <div class="app-shell">
-    <!-- Left Rail -->
-    <aside class="sidebar">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Rail / Mobile Slide-out Drawer -->
+    <aside id="sidebarDrawer" class="sidebar">
       <div class="sidebar-header">
         <div class="brand">
           <span class="brand-badge">GSW</span>
@@ -43,6 +48,7 @@
             <div class="brand-sub">独立游戏制作工作台</div>
           </div>
         </div>
+        <button id="btnCloseSidebar" class="btn btn-icon mobile-only" aria-label="关闭菜单">✕</button>
       </div>
 
       <!-- Project Switcher -->
@@ -103,6 +109,9 @@
 
       <!-- Bottom Quick Actions -->
       <div class="sidebar-footer">
+        <button id="btnSidebarExportMd" class="sidebar-action mobile-only">
+          <span>📄 导出 GDD.md 文档</span>
+        </button>
         <button id="btnOpenSync" class="sidebar-action">
           <span>☁ GitHub 云同步</span>
           <span id="syncStatusDot" class="status-dot idle" title="未配置同步"></span>
@@ -122,14 +131,15 @@
       <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-left">
+          <button id="btnOpenSidebar" class="btn btn-icon mobile-only" aria-label="打开菜单">☰</button>
           <h1 id="viewTitle">总览与阶段门</h1>
           <span id="viewSubtitle" class="topbar-sub">阶段门逐格放行，防范围膨胀</span>
         </div>
         <div class="topbar-actions">
-          <button id="btnQuickPlayProto" class="btn btn-coral hidden" title="在微信竖屏模拟器中实测当前项目白盒原型">▶ 试玩原型</button>
-          <button id="btnExportMd" class="btn btn-ghost" title="将整个项目导出为完整 Markdown GDD 文档">导出 GDD.md</button>
-          <button id="btnQuickSync" class="btn btn-ghost" title="立即同步到 GitHub 仓库">同步云端</button>
-          <button id="btnToggleAi" class="btn btn-accent">✦ AI 策划助手</button>
+          <button id="btnQuickPlayProto" class="btn btn-coral hidden" title="在微信竖屏模拟器中实测当前项目白盒原型">▶ 试玩</button>
+          <button id="btnExportMd" class="btn btn-ghost desktop-only" title="将整个项目导出为完整 Markdown GDD 文档">导出 GDD.md</button>
+          <button id="btnQuickSync" class="btn btn-ghost desktop-only" title="立即同步到 GitHub 仓库">同步云端</button>
+          <button id="btnToggleAi" class="btn btn-accent">✦ AI</button>
         </div>
       </header>
 
@@ -173,6 +183,15 @@
         </aside>
       </div>
     </div>
+
+    <!-- Mobile Fixed Bottom Navigation -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav mobile-only" aria-label="移动端主导航">
+      <button class="mb-item active" data-view="overview"><span class="mb-icon">◈</span><span>总览</span></button>
+      <button class="mb-item" data-view="prototype"><span class="mb-icon">▶</span><span>试玩</span></button>
+      <button class="mb-item" data-view="kanban"><span class="mb-icon">▥</span><span>看板</span></button>
+      <button class="mb-item" data-view="gdd"><span class="mb-icon">▤</span><span>GDD</span></button>
+      <button class="mb-item" id="btnBottomMore"><span class="mb-icon">☰</span><span>全部</span></button>
+    </nav>
   </div>
 
   <!-- Generic Modal Host -->
