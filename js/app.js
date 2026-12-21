@@ -117,8 +117,11 @@
     document.getElementById('badgeAssets').textContent = String(p.assets.length);
     document.getElementById('badgeQa').textContent = String(evalInfo.openBugs);
 
-    // Nav active
+    // Nav active (desktop sidebar + mobile bottom nav)
     document.querySelectorAll('#navList .nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === currentView);
+    });
+    document.querySelectorAll('#mobileBottomNav .mb-item[data-view]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === currentView);
     });
 
@@ -1887,9 +1890,24 @@
     if (promptText) sendAiMessage(promptText);
   }
 
+  function openSidebar() {
+    const sb = document.getElementById('sidebarDrawer');
+    const bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.add('open');
+    if (bd) bd.classList.remove('hidden');
+  }
+
+  function closeSidebar() {
+    const sb = document.getElementById('sidebarDrawer');
+    const bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.remove('open');
+    if (bd) bd.classList.add('hidden');
+  }
+
   // ==================== ROUTING & INIT ====================
   function switchView(view) {
     currentView = view;
+    closeSidebar();
     renderAll();
   }
 
@@ -1925,33 +1943,50 @@
     document.querySelectorAll('#navList .nav-item').forEach(btn => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
+    document.querySelectorAll('#mobileBottomNav .mb-item[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    const openSb = document.getElementById('btnOpenSidebar');
+    const closeSb = document.getElementById('btnCloseSidebar');
+    const bdSb = document.getElementById('sidebarBackdrop');
+    const moreSb = document.getElementById('btnBottomMore');
+    if (openSb) openSb.addEventListener('click', openSidebar);
+    if (moreSb) moreSb.addEventListener('click', openSidebar);
+    if (closeSb) closeSb.addEventListener('click', closeSidebar);
+    if (bdSb) bdSb.addEventListener('click', closeSidebar);
 
     document.getElementById('projectSelect').addEventListener('change', e => {
       state.activeProjectId = e.target.value;
       selectedGddId = null;
       activeSheetIdx = 0;
       Store.saveState(state);
+      closeSidebar();
       renderAll();
     });
 
-    document.getElementById('btnNewProject').addEventListener('click', openNewProjectModal);
+    document.getElementById('btnNewProject').addEventListener('click', () => { closeSidebar(); openNewProjectModal(); });
     const quickProtoBtn = document.getElementById('btnQuickPlayProto');
     if (quickProtoBtn) {
       quickProtoBtn.addEventListener('click', () => switchView('prototype'));
     }
-    document.getElementById('btnOpenSync').addEventListener('click', openSyncModal);
-    document.getElementById('btnOpenSecurity').addEventListener('click', openSecurityModal);
+    document.getElementById('btnOpenSync').addEventListener('click', () => { closeSidebar(); openSyncModal(); });
+    document.getElementById('btnOpenSecurity').addEventListener('click', () => { closeSidebar(); openSecurityModal(); });
     document.getElementById('btnLockNow').addEventListener('click', () => {
+      closeSidebar();
       sessionPassphrase = '';
       showLockScreenIfNeeded();
     });
 
-    document.getElementById('btnExportMd').addEventListener('click', () => {
+    const doExportMd = () => {
       const p = getProject();
       const md = Store.exportMarkdownGDD(p);
       downloadFile(`${p.name.replace(/[\\/:*?"<>|]/g, '_')}-GDD.md`, md, 'text/markdown;charset=utf-8');
       toast('已导出完整 Markdown GDD 文档');
-    });
+    };
+    document.getElementById('btnExportMd').addEventListener('click', doExportMd);
+    const sbExportMd = document.getElementById('btnSidebarExportMd');
+    if (sbExportMd) sbExportMd.addEventListener('click', () => { closeSidebar(); doExportMd(); });
 
     document.getElementById('btnQuickSync').addEventListener('click', async () => {
       const cfg = Sync.loadConfig();
