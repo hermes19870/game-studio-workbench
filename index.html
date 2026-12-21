@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Studio Workbench · 独立游戏制作工作台</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Frontend Password Lock Overlay -->
+  <div id="lockScreen" class="lock-overlay hidden" aria-modal="true" role="dialog">
+    <div class="lock-card">
+      <div class="lock-logo">
+        <span class="brand-badge">GSW</span>
+        <div>
+          <h2>游戏制作工作台已锁定</h2>
+          <p class="muted">本地安全锁已开启，请输入解锁口令继续工作</p>
+        </div>
+      </div>
+      <form id="unlockForm" class="stack-md">
+        <label class="field">
+          <span>工作台口令</span>
+          <input type="password" id="unlockPassword" placeholder="输入解锁口令..." autocomplete="current-password" required />
+        </label>
+        <div id="unlockError" class="error-text hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">解锁进入工作台</button>
+      </form>
+      <div class="lock-footer">
+        <span class="muted small">口令仅在本地浏览器通过 PBKDF2-SHA256 校验，不上传任何第三方服务器。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Left Rail -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-badge">GSW</span>
+          <div>
+            <div class="brand-title">Game Studio</div>
+            <div class="brand-sub">独立游戏制作工作台</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Switcher -->
+      <div class="project-switcher">
+        <label class="micro-label">当前游戏项目</label>
+        <div class="project-select-row">
+          <select id="projectSelect" aria-label="切换游戏项目"></select>
+          <button id="btnNewProject" class="btn btn-icon" title="新建游戏项目">＋</button>
+        </div>
+        <div id="projectMetaPill" class="project-meta-pill"></div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="nav-list" id="navList" aria-label="工作台模块">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-icon">◈</span>
+          <span class="nav-label">总览与阶段门</span>
+          <span class="nav-badge" id="badgeOverview">1/7</span>
+        </button>
+        <button class="nav-item" data-view="concept">
+          <span class="nav-icon">◎</span>
+          <span class="nav-label">立项与核心循环</span>
+        </button>
+        <button class="nav-item" data-view="gdd">
+          <span class="nav-icon">▤</span>
+          <span class="nav-label">活文档 GDD 树</span>
+          <span class="nav-badge" id="badgeGdd">0</span>
+        </button>
+        <button class="nav-item" data-view="kanban">
+          <span class="nav-icon">▥</span>
+          <span class="nav-label">五学科任务看板</span>
+          <span class="nav-badge" id="badgeKanban">0</span>
+        </button>
+        <button class="nav-item" data-view="assets">
+          <span class="nav-icon">◫</span>
+          <span class="nav-label">资产管线矩阵</span>
+          <span class="nav-badge" id="badgeAssets">0</span>
+        </button>
+        <button class="nav-item" data-view="balance">
+          <span class="nav-icon">⊞</span>
+          <span class="nav-label">数值平衡表</span>
+        </button>
+        <button class="nav-item" data-view="qa">
+          <span class="nav-icon">⚑</span>
+          <span class="nav-label">试玩日志与缺陷</span>
+          <span class="nav-badge" id="badgeQa">0</span>
+        </button>
+        <button class="nav-item" data-view="release">
+          <span class="nav-icon">▲</span>
+          <span class="nav-label">发行与宣发清单</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Quick Actions -->
+      <div class="sidebar-footer">
+        <button id="btnOpenSync" class="sidebar-action">
+          <span>☁ GitHub 云同步</span>
+          <span id="syncStatusDot" class="status-dot idle" title="未配置同步"></span>
+        </button>
+        <button id="btnOpenSecurity" class="sidebar-action">
+          <span>🔒 密码锁与备份</span>
+          <span id="lockStatusTag" class="mini-tag">未启用</span>
+        </button>
+        <button id="btnLockNow" class="sidebar-action hidden">
+          <span>⏻ 立即锁定工作台</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="viewTitle">总览与阶段门</h1>
+          <span id="viewSubtitle" class="topbar-sub">阶段门逐格放行，防范围膨胀</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnExportMd" class="btn btn-ghost" title="将整个项目导出为完整 Markdown GDD 文档">导出 GDD.md</button>
+          <button id="btnQuickSync" class="btn btn-ghost" title="立即同步到 GitHub 仓库">同步云端</button>
+          <button id="btnToggleAi" class="btn btn-accent">✦ AI 策划助手</button>
+        </div>
+      </header>
+
+      <!-- Stage Gate Ribbon -->
+      <div id="stageRibbon" class="stage-ribbon" aria-label="研发阶段门管线"></div>
+
+      <!-- Content + Optional AI Drawer -->
+      <div class="workspace-body">
+        <main id="mainView" class="main-view"></main>
+
+        <!-- AI Assistant Drawer -->
+        <aside id="aiDrawer" class="ai-drawer hidden" aria-label="AI 策划助手">
+          <div class="drawer-header">
+            <div>
+              <strong>✦ AI 策划与制作助手</strong>
+              <div class="muted small" id="aiModelStatus">未配置 API Key</div>
+            </div>
+            <div class="row-gap-xs">
+              <button id="btnAiSettings" class="btn btn-icon" title="配置 API Key">⚙</button>
+              <button id="btnCloseAi" class="btn btn-icon" title="关闭">✕</button>
+            </div>
+          </div>
+
+          <div class="ai-quick-prompts">
+            <button class="chip-btn" data-ai-preset="pitch">打磨电梯简报与支柱</button>
+            <button class="chip-btn" data-ai-preset="scope">范围膨胀体检</button>
+            <button class="chip-btn" data-ai-preset="tasks">拆解本阶段任务</button>
+            <button class="chip-btn" data-ai-preset="loop">优化核心循环与数值</button>
+            <button class="chip-btn" data-ai-preset="store">生成 Steam 商店文案</button>
+          </div>
+
+          <div id="aiMessages" class="ai-messages"></div>
+
+          <form id="aiForm" class="ai-input-bar">
+            <textarea id="aiInput" rows="2" placeholder="向 AI 提问（自动携带当前项目设定、支柱、Anti-Goals 与阶段状态）..."></textarea>
+            <div class="ai-input-actions">
+              <button type="button" id="btnAiClear" class="btn btn-ghost btn-sm">清空对话</button>
+              <button type="submit" id="btnAiSend" class="btn btn-primary btn-sm">发送</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Modal Host -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalDialog" class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">标题</h3>
+        <button id="modalClose" class="btn btn-icon" aria-label="关闭">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Host -->
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
+  <!-- Hidden file input for JSON import -->
+  <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden" />
+
+  <script src="js/templates.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
