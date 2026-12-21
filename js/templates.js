@@ -472,22 +472,22 @@ window.GSW.createWechatPortfolioProjects = function createWechatPortfolioProject
     coverImage: 'assets/cover-untangle.jpg',
     prototypeUrl: 'prototypes/untangle_demo.html',
     packageLimitMB: 1.0,
-    hook30s: '第 1 关仅 4 根粗线 10 秒爽过建立解压认知；第 2 关 18 根线前 14 根顺滑抽出，最后 4 根形成视觉盲区互锁触发蔡格尼克效应。',
+    hook30s: '开局桌面中央就是一团真实纠缠的“一团乱麻”——6 根高质感数码线（有线鼠标、Type-C、螺旋航插键盘线、3.5mm 耳机、双磁环电源线、亮橘伞绳线）交织压叠，看清最上方无压挡的线即可蛇形抽出！',
     createdAt: now,
     updatedAt: now,
     currentStage: 'prototype',
     gateChecks: { p_playable: true },
     concept: {
-      pitch: '一款极简糖果色矢量数据线拆解减压微信小游戏：点击无阻挡的线沿箭头丝滑抽出，配清脆“咻”音效与手机微震，在“差一点就过”的互锁残局中引爆强力剪刀广告转化。',
+      pitch: '一款主打“桌面一团乱麻”立体解缠的减压微信小游戏：告别呆板平铺网格，用鼠标线、Type-C、螺旋航插线、3.5mm 耳机、双磁环电源线与亮橘伞绳线揉成 3D 乱麻，靠观察立体投影与压叠顺序丝滑抽出。',
       audience: '微信小游戏轻度解压/强迫症整理/地铁碎片时间用户（无需版号纯单机 IAA）。',
       engine: '原生 HTML5 Canvas 矢量绘制 / 微信小游戏适配器',
       platform: '微信小游戏（纯单机 IAA · 首包 < 1MB）',
       timeline: '4 周（白盒已跑通 → 算法打磨 1 周 → 微信接入与调优 2 周）',
       budget: '单人全栈零美术外包（全 Canvas 矢量 + WebAudio 合成音效）',
       pillars: [
-        { id: uid('pil'), title: 'ASMR 级丝滑抽出爽感', desc: '每次抽出必须带丝滑位移动画 + 清脆“咻”音效 + wx.vibrateShort 微震。' },
-        { id: uid('pil'), title: '逆向生成 100% 必有解', desc: '绝不让玩家遇到数学死锁局，靠后生成压先生成的层级规则保证可解性。' },
-        { id: uid('pil'), title: '零外部贴图超轻首包', desc: '全 Canvas 矢量糖果色数据线，首包死守 < 1MB 秒开红线。' }
+        { id: uid('pil'), title: '真实 3D“一团乱麻”立体压叠', desc: '全线团中央立体交织、严格 z 轴投影与高光质感，告别呆板平铺。' },
+        { id: uid('pil'), title: '6 根辨识度数码外设线', desc: '珊瑚红鼠标线、薄荷绿 Type-C、鹅黄螺旋航插线、晴空蓝 3.5mm 耳机、薰衣草双磁环电源线、亮橘伞绳快充线。' },
+        { id: uid('pil'), title: '100% 必有解 + 蛇形抽离爽感', desc: '严格全序 z 轴防死锁；抽出时沿自身样条曲线蛇形收卷飞出，配清脆音效与微震。' }
       ],
       antiGoals: [
         '不做重度内购与版号依赖系统（坚持纯单机 IAA 变现）',
@@ -507,8 +507,8 @@ window.GSW.createWechatPortfolioProjects = function createWechatPortfolioProject
       { id: 'iaa_u3', name: '高亮提示', trigger: '底栏提示按钮 / 连续犹豫 10 秒', effect: '高亮闪烁当前可安全抽出的 1 根线', note: '辅助轻度用户度过视觉盲区' }
     ],
     gdd: [
-      { id: uG1, category: 'core', status: 'locked', title: '核心定位、极简美学与 30 秒钩子', tags: ['IAA', '前30秒', '首包<1MB'], content: '## 美术与触感\n- 米白/浅灰底色 + 高饱和度糖果色数据线（带插头方向箭头），全 Canvas 矢量绘制。\n- 点击无阻挡线条：沿箭头丝滑抽出 + 清脆“咻”音效 + `wx.vibrateShort`。\n\n## 关卡钩子\n- 第 1 关（教学爽关）：仅 4 根粗线，无死锁，10 秒过关。\n- 第 2 关（核心卡点）：18 根线交错，前 14 根顺滑抽出，最后 4 根形成视觉盲区互锁。' },
-      { id: uG2, category: 'tech', status: 'locked', title: '逆向 N×N 网格关卡生成算法', tags: ['算法', '100%有解'], content: '## 生成步骤\n1. 初始化 N×N 网格。\n2. 循环生成线条：随机找一条出口路径完全无阻挡的折线，将其“塞入”网格，并记录生成顺序的逆序作为标准解。\n3. 渲染层级：后生成的线压在先生成的线上方，确保玩家总能找到当前最外层可抽出的线。' },
+      { id: uG1, category: 'core', status: 'locked', title: '“一团乱麻”核心视觉与 6 根高设计感数码线', tags: ['IAA', '前30秒', 'NanoBanana'], content: '## 一团乱麻美学与 6 根外设线\n- 米白桌面垫中央立体堆叠 6 根辨识度极高的真实外设线：珊瑚红白编织鼠标线、薄荷绿白 Type-C（带绿灯）、鹅黄螺旋航插键盘线、晴空蓝白 3.5mm 耳机、薰衣草紫扁平双磁环电源线、亮橘伞绳快充线。\n- 严格按 `z` 轴从底到顶绘制深色投影与表面高光，让玩家一眼靠投影判断压叠层次。' },
+      { id: uG2, category: 'tech', status: 'locked', title: 'Catmull-Rom 样条线团生成与压叠检测算法', tags: ['算法', '100%有解'], content: '## 生成与判定\n1. 每根线穿过中央乱麻区生成平滑 Catmull-Rom 样条曲线，插头与外设分散在外圈。\n2. 赋予严格全序 `z` 层级（0~5），任何上层线在交叉半径内即构成“压住”阻塞；最高层剩余线必无阻塞，保证 100% 可解。' },
       { id: uG3, category: 'systems', status: 'wip', title: '3 滴血容错与错误颤抖反馈', tags: ['规则', '反馈'], content: '每关 3 滴血。点击被其他线压住/挡住的线时，该线原地弹回颤抖并扣 1 滴血；3 滴血归零后弹出「满血复活」激励视频弹窗。' },
       { id: uG4, category: 'systems', status: 'locked', title: 'IAA 激励视频三大卡点规范', tags: ['变现', 'IAA'], content: '1. **满血复活**：失败时恢复 3 滴血续关。\n2. **强力剪刀**：底栏常驻，直接剪断任意 1 根挡路线（核心变现）。\n3. **高亮提示**：闪烁提示 1 根当前安全可抽出的线。' }
     ],
@@ -520,10 +520,10 @@ window.GSW.createWechatPortfolioProjects = function createWechatPortfolioProject
       { id: uid('t'), title: '真机测试 10~20 关连续游玩内存与首包体积 (< 1MB)', discipline: 'qa', status: 'backlog', priority: 'medium', stage: 'alpha_beta', gddId: '', estimate: '3h' }
     ],
     assets: [
-      { id: uid('a'), name: '糖果色矢量数据线与插头方向绘制器', category: 'ui', stage: 'integrated', owner: '程序/Canvas', notes: '全矢量零贴图，已跑通白盒' },
-      { id: uid('a'), name: '清脆抽出“咻”音效 & 错误弹回音效 (WebAudio)', category: 'sfx', stage: 'integrated', owner: '程序/音频', notes: '纯 WebAudio 合成，0KB 资源体积' },
+      { id: uid('a'), name: '6 根高设计感数码线矢量/质感绘制器（含螺旋航插与鼠标）', category: 'ui', stage: 'integrated', owner: '程序/Canvas', notes: '全矢量零贴图，含立体投影与蛇形抽离动画' },
+      { id: uid('a'), name: '清脆抽出“咻”音效 & 阻塞闷响音效 (WebAudio)', category: 'sfx', stage: 'integrated', owner: '程序/音频', notes: '纯 WebAudio 合成，0KB 资源体积' },
       { id: uid('a'), name: 'wx.vibrateShort 短震动反馈封装', category: 'sfx', stage: 'placeholder', owner: '程序', notes: '待真机测试安卓/iOS 震动强度' },
-      { id: uid('a'), name: '微信小游戏分享卡片与主视觉封面', category: 'ui', stage: 'final', owner: 'AI/设计', notes: '已生成 cover-untangle.jpg' }
+      { id: uid('a'), name: 'Nano Banana “一团乱麻”主视觉封面', category: 'ui', stage: 'final', owner: 'AI/设计', notes: '已重新生成 cover-untangle.jpg（6 根外设线立体纠缠）' }
     ],
     balanceSheets: [
       {
