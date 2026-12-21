@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <radialGradient id="paperBg" cx="48%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#f7efe1"/>
+      <stop offset="55%" stop-color="#e5d5bc"/>
+      <stop offset="100%" stop-color="#2b211b"/>
+    </radialGradient>
+    <radialGradient id="goldAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffcf54" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#e84b2c" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#e84b2c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1d1c20"/>
+      <stop offset="100%" stop-color="#0d0d10"/>
+    </linearGradient>
+    <linearGradient id="cinnabar" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff7a45"/>
+      <stop offset="50%" stop-color="#d93025"/>
+      <stop offset="100%" stop-color="#8b1414"/>
+    </linearGradient>
+    <filter id="inkBlur"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#paperBg)"/>
+  <!-- Distant sumi-e mountains -->
+  <path d="M0 430 Q180 280 390 380 T820 350 T1280 390 L1280 720 L0 720 Z" fill="#1e1b18" opacity="0.24"/>
+  <path d="M0 490 Q240 370 520 450 T1040 420 T1280 470 L1280 720 L0 720 Z" fill="#151311" opacity="0.42"/>
+  <!-- Swirling dark ink wave enemies from right -->
+  <g opacity="0.82" filter="url(#inkBlur)">
+    <ellipse cx="1050" cy="270" rx="190" ry="95" fill="#121114"/>
+    <ellipse cx="1120" cy="410" rx="220" ry="110" fill="#161419"/>
+    <ellipse cx="940" cy="340" rx="110" ry="70" fill="#1c1921"/>
+  </g>
+  <!-- Golden-cinnabar energy shield arc -->
+  <circle cx="520" cy="360" r="240" fill="url(#goldAura)"/>
+  <path d="M585 110 C710 210 725 460 580 610" fill="none" stroke="url(#cinnabar)" stroke-width="18" stroke-linecap="round" filter="url(#glow)" opacity="0.92"/>
+  <path d="M555 150 C665 235 675 445 550 570" fill="none" stroke="#ffd86b" stroke-width="5" stroke-linecap="round" opacity="0.95"/>
+  <!-- Stylized fortress battlement on left -->
+  <path d="M0 540 L110 540 L110 500 L165 500 L165 540 L235 540 L235 500 L290 500 L290 540 L375 540 L375 500 L435 500 L435 540 L510 540 L535 720 L0 720 Z" fill="url(#wallGrad)"/>
+  <!-- Seal & calligraphy energy emblem -->
+  <g transform="translate(360,335)">
+    <rect x="-112" y="-112" width="224" height="224" rx="24" fill="#171412" stroke="#e3a84f" stroke-width="4" opacity="0.92"/>
+    <rect x="-98" y="-98" width="196" height="196" rx="16" fill="none" stroke="#d93025" stroke-width="2" opacity="0.75"/>
+    <text x="0" y="42" text-anchor="middle" fill="#ffd977" font-size="132" font-weight="900" font-family="'STKaiti','KaiTi','SimSun',serif" filter="url(#glow)">焚</text>
+  </g>
+  <!-- Secondary defender seals -->
+  <g transform="translate(185,420)" opacity="0.9">
+    <circle r="54" fill="#181513" stroke="#d93025" stroke-width="3"/>
+    <text x="0" y="20" text-anchor="middle" fill="#f7efe1" font-size="58" font-weight="800" font-family="'STKaiti','KaiTi',serif">林</text>
+  </g>
+  <g transform="translate(215,245)" opacity="0.88">
+    <circle r="48" fill="#181513" stroke="#e3a84f" stroke-width="3"/>
+    <text x="0" y="18" text-anchor="middle" fill="#ffd977" font-size="52" font-weight="800" font-family="'STKaiti','KaiTi',serif">侠</text>
+  </g>
+  <!-- Incoming shadow boss calligraphy -->
+  <g transform="translate(970,340)" opacity="0.92">
+    <circle r="86" fill="#0d0c10" stroke="#7f1d1d" stroke-width="4"/>
+    <text x="0" y="34" text-anchor="middle" fill="#f43f5e" font-size="96" font-weight="900" font-family="'STKaiti','KaiTi',serif">魔</text>
+  </g>
+  <!-- Flying cinnabar & gold ink sparks -->
+  <g fill="#ffcf54" opacity="0.9">
+    <circle cx="660" cy="240" r="6"/><circle cx="710" cy="295" r="9"/><circle cx="755" cy="360" r="5"/>
+    <circle cx="690" cy="435" r="7"/><circle cx="790" cy="260" r="4"/><circle cx="820" cy="410" r="6"/>
+  </g>
+  <g fill="#d93025" opacity="0.85">
+    <circle cx="635" cy="315" r="8"/><circle cx="730" cy="330" r="11"/><circle cx="675" cy="480" r="6"/>
+    <circle cx="770" cy="450" r="8"/><circle cx="610" cy="195" r="5"/>
+  </g>
+</svg>
