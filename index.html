@@ -62,6 +62,11 @@
           <span class="nav-label">总览与阶段门</span>
           <span class="nav-badge" id="badgeOverview">1/7</span>
         </button>
+        <button class="nav-item" data-view="prototype">
+          <span class="nav-icon">▶</span>
+          <span class="nav-label">白盒原型实测</span>
+          <span class="nav-badge" id="badgeProto">PLAY</span>
+        </button>
         <button class="nav-item" data-view="concept">
           <span class="nav-icon">◎</span>
           <span class="nav-label">立项与核心循环</span>
@@ -121,6 +126,7 @@
           <span id="viewSubtitle" class="topbar-sub">阶段门逐格放行，防范围膨胀</span>
         </div>
         <div class="topbar-actions">
+          <button id="btnQuickPlayProto" class="btn btn-coral hidden" title="在微信竖屏模拟器中实测当前项目白盒原型">▶ 试玩原型</button>
           <button id="btnExportMd" class="btn btn-ghost" title="将整个项目导出为完整 Markdown GDD 文档">导出 GDD.md</button>
           <button id="btnQuickSync" class="btn btn-ghost" title="立即同步到 GitHub 仓库">同步云端</button>
           <button id="btnToggleAi" class="btn btn-accent">✦ AI 策划助手</button>
