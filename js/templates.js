@@ -431,7 +431,340 @@ window.GSW.createProjectFromTemplate = function createProjectFromTemplate(templa
         ]
       }
     ];
+  } else if (templateId === 'wechat_iaa') {
+    base.name = customName || '新微信小游戏项目';
+    base.genre = '纯单机 IAA 微信小游戏';
+    base.packageLimitMB = 2.0;
+    base.concept.engine = 'HTML5 Canvas / 微信小游戏';
+    base.concept.platform = '微信小游戏（纯单机 IAA · 无需版号）';
+    base.concept.timeline = '4–6 周（白盒 1 周 + 切片 2 周 + 调优提审 2 周）';
+    base.iaaPlacements = [
+      { id: uid('iaa'), name: '核心激励视频位', trigger: '卡关或奖励翻倍时', effect: '恢复体力/道具破局/奖励×2', note: '待结合原型调优' }
+    ];
+    base.release.checklist = wechatReleaseChecklist(2.0);
   }
 
   return base;
 };
+
+function wechatReleaseChecklist(limitMB) {
+  return [
+    { id: 'r_store', category: '主体与类目', label: '完成微信小游戏主体注册与游戏类目审核（纯单机 IAA 无需版号）', done: false },
+    { id: 'r_pkg', category: '首包红线', label: `首包体积压测达标（严格 ≤ ${limitMB} MB，静态资源压缩/分包就绪）`, done: false },
+    { id: 'r_iaa', category: '流量主 IAA', label: '开通微信流量主并完成激励视频广告位（RewardedVideoAd）真机联调', done: false },
+    { id: 'r_haptics', category: '手感兼容', label: 'wx.vibrateShort 震动反馈与 WebAudio/音频池真机兼容验收', done: false },
+    { id: 'r_hook30', category: '宣发买量', label: '录制 30 秒前钩子实机短视频（适合朋友圈/短视频买量与分享卡片）', done: false },
+    { id: 'r_copyright', category: '合规自审', label: '备齐软著 / 著作权自审材料、防沉迷与适龄提示配置', done: false },
+    { id: 'r_perf', category: '真机验收', label: '微信开发者工具真机预览、内存泄漏与低端安卓机 60fps 核验', done: false }
+  ];
+}
+
+window.GSW.createWechatPortfolioProjects = function createWechatPortfolioProjects() {
+  const now = new Date().toISOString();
+
+  // 1. 拆解强迫症（Untangle）
+  const uG1 = uid('gdd'), uG2 = uid('gdd'), uG3 = uid('gdd'), uG4 = uid('gdd');
+  const untangle = {
+    id: 'proj_wx_untangle',
+    name: '拆解强迫症（Untangle）',
+    genre: '纯单机 IAA 轻度解谜（微信小游戏）',
+    templateId: 'wechat_iaa',
+    coverImage: 'assets/cover-untangle.jpg',
+    prototypeUrl: 'prototypes/untangle_demo.html',
+    packageLimitMB: 1.0,
+    hook30s: '第 1 关仅 4 根粗线 10 秒爽过建立解压认知；第 2 关 18 根线前 14 根顺滑抽出，最后 4 根形成视觉盲区互锁触发蔡格尼克效应。',
+    createdAt: now,
+    updatedAt: now,
+    currentStage: 'prototype',
+    gateChecks: { p_playable: true },
+    concept: {
+      pitch: '一款极简糖果色矢量数据线拆解减压微信小游戏：点击无阻挡的线沿箭头丝滑抽出，配清脆“咻”音效与手机微震，在“差一点就过”的互锁残局中引爆强力剪刀广告转化。',
+      audience: '微信小游戏轻度解压/强迫症整理/地铁碎片时间用户（无需版号纯单机 IAA）。',
+      engine: '原生 HTML5 Canvas 矢量绘制 / 微信小游戏适配器',
+      platform: '微信小游戏（纯单机 IAA · 首包 < 1MB）',
+      timeline: '4 周（白盒已跑通 → 算法打磨 1 周 → 微信接入与调优 2 周）',
+      budget: '单人全栈零美术外包（全 Canvas 矢量 + WebAudio 合成音效）',
+      pillars: [
+        { id: uid('pil'), title: 'ASMR 级丝滑抽出爽感', desc: '每次抽出必须带丝滑位移动画 + 清脆“咻”音效 + wx.vibrateShort 微震。' },
+        { id: uid('pil'), title: '逆向生成 100% 必有解', desc: '绝不让玩家遇到数学死锁局，靠后生成压先生成的层级规则保证可解性。' },
+        { id: uid('pil'), title: '零外部贴图超轻首包', desc: '全 Canvas 矢量糖果色数据线，首包死守 < 1MB 秒开红线。' }
+      ],
+      antiGoals: [
+        '不做重度内购与版号依赖系统（坚持纯单机 IAA 变现）',
+        '不引入 3D 模型或大型 PNG 贴图（防止首包突破 1MB）',
+        '不做实时多人对战或复杂社交排行榜'
+      ],
+      coreLoop: [
+        { id: uid('lp'), title: '观察最外层线条', desc: '扫视米白底色上的糖果色数据线层级与插头箭头' },
+        { id: uid('lp'), title: '点击丝滑抽出', desc: '无阻挡则沿箭头飞出 + 微震；被压住则原地颤抖扣 1 滴血' },
+        { id: uid('lp'), title: '残局道具破局', desc: '末尾互锁卡关时触发强力剪刀/提示/复活激励视频' },
+        { id: uid('lp'), title: '爽快清屏晋级', desc: '全线清空解压通关，进入下一难度梯度的网格' }
+      ]
+    },
+    iaaPlacements: [
+      { id: 'iaa_u1', name: '强力剪刀（核心变现）', trigger: '底栏常驻道具，随时可点', effect: '直接剪断任意 1 根挡路的线', note: '第 2 关末尾 4 根互锁处转化率最高' },
+      { id: 'iaa_u2', name: '满血复活', trigger: '3 滴血耗尽失败弹窗', effect: '恢复 3 滴血继续当前残局', note: '保留已抽出进度，利用沉没成本转化' },
+      { id: 'iaa_u3', name: '高亮提示', trigger: '底栏提示按钮 / 连续犹豫 10 秒', effect: '高亮闪烁当前可安全抽出的 1 根线', note: '辅助轻度用户度过视觉盲区' }
+    ],
+    gdd: [
+      { id: uG1, category: 'core', status: 'locked', title: '核心定位、极简美学与 30 秒钩子', tags: ['IAA', '前30秒', '首包<1MB'], content: '## 美术与触感\n- 米白/浅灰底色 + 高饱和度糖果色数据线（带插头方向箭头），全 Canvas 矢量绘制。\n- 点击无阻挡线条：沿箭头丝滑抽出 + 清脆“咻”音效 + `wx.vibrateShort`。\n\n## 关卡钩子\n- 第 1 关（教学爽关）：仅 4 根粗线，无死锁，10 秒过关。\n- 第 2 关（核心卡点）：18 根线交错，前 14 根顺滑抽出，最后 4 根形成视觉盲区互锁。' },
+      { id: uG2, category: 'tech', status: 'locked', title: '逆向 N×N 网格关卡生成算法', tags: ['算法', '100%有解'], content: '## 生成步骤\n1. 初始化 N×N 网格。\n2. 循环生成线条：随机找一条出口路径完全无阻挡的折线，将其“塞入”网格，并记录生成顺序的逆序作为标准解。\n3. 渲染层级：后生成的线压在先生成的线上方，确保玩家总能找到当前最外层可抽出的线。' },
+      { id: uG3, category: 'systems', status: 'wip', title: '3 滴血容错与错误颤抖反馈', tags: ['规则', '反馈'], content: '每关 3 滴血。点击被其他线压住/挡住的线时，该线原地弹回颤抖并扣 1 滴血；3 滴血归零后弹出「满血复活」激励视频弹窗。' },
+      { id: uG4, category: 'systems', status: 'locked', title: 'IAA 激励视频三大卡点规范', tags: ['变现', 'IAA'], content: '1. **满血复活**：失败时恢复 3 滴血续关。\n2. **强力剪刀**：底栏常驻，直接剪断任意 1 根挡路线（核心变现）。\n3. **高亮提示**：闪烁提示 1 根当前安全可抽出的线。' }
+    ],
+    tasks: [
+      { id: uid('t'), title: '完成原生 Canvas 逆向生成白盒 Demo (untangle_demo.html)', discipline: 'code', status: 'done', priority: 'high', stage: 'prototype', gddId: uG2, estimate: '8h' },
+      { id: uid('t'), title: '调优第 2 关 18 根线末尾 4 根互锁视觉盲区分布', discipline: 'design', status: 'in_progress', priority: 'high', stage: 'prototype', gddId: uG1, estimate: '4h' },
+      { id: uid('t'), title: '接入 wx.vibrateShort 与微信小游戏激励视频广告位', discipline: 'code', status: 'sprint', priority: 'high', stage: 'vertical_slice', gddId: uG4, estimate: '6h' },
+      { id: uid('t'), title: '优化插头方向箭头高对比描边与抽出粒子拖尾', discipline: 'art', status: 'sprint', priority: 'medium', stage: 'vertical_slice', gddId: uG1, estimate: '4h' },
+      { id: uid('t'), title: '真机测试 10~20 关连续游玩内存与首包体积 (< 1MB)', discipline: 'qa', status: 'backlog', priority: 'medium', stage: 'alpha_beta', gddId: '', estimate: '3h' }
+    ],
+    assets: [
+      { id: uid('a'), name: '糖果色矢量数据线与插头方向绘制器', category: 'ui', stage: 'integrated', owner: '程序/Canvas', notes: '全矢量零贴图，已跑通白盒' },
+      { id: uid('a'), name: '清脆抽出“咻”音效 & 错误弹回音效 (WebAudio)', category: 'sfx', stage: 'integrated', owner: '程序/音频', notes: '纯 WebAudio 合成，0KB 资源体积' },
+      { id: uid('a'), name: 'wx.vibrateShort 短震动反馈封装', category: 'sfx', stage: 'placeholder', owner: '程序', notes: '待真机测试安卓/iOS 震动强度' },
+      { id: uid('a'), name: '微信小游戏分享卡片与主视觉封面', category: 'ui', stage: 'final', owner: 'AI/设计', notes: '已生成 cover-untangle.jpg' }
+    ],
+    balanceSheets: [
+      {
+        id: uid('bs'),
+        name: '关卡难度与网格梯度表',
+        columns: ['关卡', '网格大小', '总线条数', '生命值', '预期卡点与广告触发'],
+        rows: [
+          ['第 1 关 (教学)', '6×6', '4', '3', '无死锁，10秒爽过建立解压认知'],
+          ['第 2 关 (核心钩子)', '8×8', '18', '3', '末尾 4 根视觉互锁，触发剪刀/提示'],
+          ['第 3–5 关', '9×9', '24', '3', '中段交叉增多，复活+剪刀高频转化'],
+          ['第 6–10 关', '10×10', '32', '3', '高密度挑战，强力剪刀核心变现区']
+        ]
+      }
+    ],
+    playtests: [
+      {
+        id: uid('pt'),
+        date: '2026-12-21',
+        version: 'untangle_demo.html',
+        testers: '内部白盒实测',
+        highlights: '第 1 关 4 根线秒过极度解压，WebAudio 抽出音色清脆爽快。',
+        painPoints: '部分密集折线交汇处方向箭头在窄屏上略小，第 2 关有时随机度偏简单。',
+        actions: '增大插头箭头比例，确保第 2 关末尾 4 根稳定形成交错视觉盲区。'
+      }
+    ],
+    bugs: [],
+    release: {
+      targetDate: '',
+      wishlistTarget: 10000,
+      wishlistCurrent: 0,
+      storeUrl: '',
+      checklist: wechatReleaseChecklist(1.0),
+      devlogs: []
+    }
+  };
+
+  // 2. 深夜开蚝王（Oyster King）
+  const oG1 = uid('gdd'), oG2 = uid('gdd'), oG3 = uid('gdd'), oG4 = uid('gdd');
+  const oyster = {
+    id: 'proj_wx_oyster',
+    name: '深夜开蚝王（Oyster King）',
+    genre: '纯单机 IAA 模拟博弈（微信小游戏）',
+    templateId: 'wechat_iaa',
+    coverImage: 'assets/cover-oyster.jpg',
+    prototypeUrl: 'prototypes/oyster_king.html',
+    packageLimitMB: 3.5,
+    hook30s: '开局白送 1 只“发金光的保底蚝”，手指刮除泥沙外壳 3 秒露出极品黑珍珠，NPC 买家出价从 ￥50 狂飙到 ￥8,800，瞬间建立暴富爽感。',
+    createdAt: now,
+    updatedAt: now,
+    currentStage: 'prototype',
+    gateChecks: { p_playable: true },
+    concept: {
+      pitch: '夜市海鲜摊开生蚝赌珍珠的模拟博弈微信小游戏：用 Canvas 刮刮乐逐笔擦除泥沙外壳，伴随实时动态报价飙升，在“见好就收”与“继续刮赌极品珠”间体验一刀天堂、一刀地狱的极致刺激。',
+      audience: '喜爱开盲盒、赌石、夜市模拟经营与短视频猎奇解压玩法的泛用户。',
+      engine: '原生 HTML5 Canvas (`destination-out`) / 微信小游戏',
+      platform: '微信小游戏（纯单机 IAA · 首包 < 3.5MB）',
+      timeline: '5 周（白盒已跑通 → 30 张生蚝 WebP 资产 1 周 → 音效与流量主 2 周）',
+      budget: '单人开发 + AI 批量生图压缩 WebP（极低成本）',
+      pillars: [
+        { id: uid('pil'), title: '一刀天堂一刀地狱', desc: '每次抬手实时跳动报价，刮出极品飙升、刮出裂纹瞬间暴跌 0.2x。' },
+        { id: uid('pil'), title: '指尖物理擦除手感', desc: '真刮刮乐蒙版露出过程，让玩家自己亲手“揭晓宝藏”。' },
+        { id: uid('pil'), title: '天生短视频传播张力', desc: '报价数字跳动 + 碎裂/暴富音效 + 神秘土豪翻倍，极易出爆款切片。' }
+      ],
+      antiGoals: [
+        '不做真实现金交易或违规抽奖（全部为游戏内虚拟夜市金币）',
+        '不做复杂海鲜摊多品类经营（聚焦“开蚝赌珠”唯一爽点）',
+        '不塞入未压缩 PNG 原图（30 张图必须压为 WebP 控制首包 < 3.5MB）'
+      ],
+      coreLoop: [
+        { id: uid('lp'), title: '选蚝 / 用透视手电', desc: '挑选带泥沙外壳的生蚝（可看广告透视提示）' },
+        { id: uid('lp'), title: '手指刮开外壳', desc: '涂抹擦除泥沙，实时计算高价值区与瑕疵区露出比' },
+        { id: uid('lp'), title: '报价博弈决策', desc: 'NPC 实时动态叫价：点【见好就收】还是继续刮？' },
+        { id: uid('lp'), title: '成交翻倍 / 后悔药', desc: '极品召唤土豪 ×2 成交，刮废可用后悔药换新蚝' }
+      ]
+    },
+    iaaPlacements: [
+      { id: 'iaa_o1', name: '神秘土豪收购 (×2)', trigger: '刮出极品珠准备成交时弹出', effect: '召唤神秘土豪买家，最终成交价 ×2', note: '正向贪婪高潮变现点' },
+      { id: 'iaa_o2', name: '老板后悔药', trigger: '刮出空壳或裂纹血亏时弹出', effect: '免费换一只同等价位的新生蚝重开', note: '止损情绪最强转化点' },
+      { id: 'iaa_o3', name: '透视手电筒', trigger: '开刮前点击工具栏', effect: '高亮微弱提示该生蚝是否有极品珠', note: '开局前置决策辅助' }
+    ],
+    gdd: [
+      { id: oG1, category: 'core', status: 'locked', title: '夜市题材定位与前 30 秒保底金光蚝', tags: ['钩子', '模拟博弈'], content: '开局白送 1 只“发金光的保底蚝”，手指在屏幕上涂抹擦除泥沙外壳，3 秒露出极品黑珍珠，下方 NPC 买家出价从 ￥50 狂飙到 ￥8,800，瞬间建立暴富爽感。' },
+      { id: oG2, category: 'tech', status: 'locked', title: 'Canvas 刮刮乐蒙版与动态出价状态机', tags: ['Canvas', '公式'], content: '## 刮刮乐实现\n- 底层画生蚝内里，顶层画粗糙蚝壳/泥沙，使用 `globalCompositeOperation = \'destination-out\'` 实现手指涂抹开窗，并实时采样已擦除像素占比。\n\n## 动态出价公式\n- `实时报价 = 物品底价 × (1 + 露出高价值比例 × 2.0) × 瑕疵惩罚系数`\n- 一旦刮出空壳/裂纹，瑕疵惩罚系数瞬间跌至 `0.2`，配玻璃碎裂音效。' },
+      { id: oG3, category: 'entities', status: 'wip', title: '30 张生蚝内里图资产分级规格', tags: ['WebP', 'AI生图'], content: 'AI 批量生成 30 张生蚝内里图并压缩为 WebP（单张 ≤ 80KB）：包含空壳、普通白珠、多珠、粉珠、极品黑珍珠、裂纹废珠六大品级。' },
+      { id: oG4, category: 'systems', status: 'locked', title: 'IAA 激励视频三大博弈卡点', tags: ['IAA', '变现'], content: '1. **透视手电筒**：开刮前提示是否有极品珠。\n2. **老板后悔药**：刮废血亏时免费换同等价位新蚝。\n3. **神秘土豪收购**：极品成交时召唤土豪最终价 ×2。' }
+    ],
+    tasks: [
+      { id: uid('t'), title: '完成 Canvas 刮刮乐与动态报价白盒原型 (oyster_king.html)', discipline: 'code', status: 'done', priority: 'high', stage: 'prototype', gddId: oG2, estimate: '8h' },
+      { id: uid('t'), title: 'AI 批量生成 30 张生蚝内里图并批量压制为 WebP (<2.4MB)', discipline: 'art', status: 'in_progress', priority: 'high', stage: 'vertical_slice', gddId: oG3, estimate: '6h' },
+      { id: uid('t'), title: '标定 6 种生蚝的底价、高价值判定蒙版与瑕疵惩罚系数', discipline: 'design', status: 'sprint', priority: 'high', stage: 'gdd', gddId: oG2, estimate: '4h' },
+      { id: uid('t'), title: '配置刮壳沙沙声、金币飙升音与裂纹玻璃碎裂音效', discipline: 'audio', status: 'sprint', priority: 'medium', stage: 'vertical_slice', gddId: oG1, estimate: '4h' },
+      { id: uid('t'), title: '微信分包与激励视频（手电筒/后悔药/土豪翻倍）联调', discipline: 'code', status: 'backlog', priority: 'medium', stage: 'production', gddId: oG4, estimate: '6h' }
+    ],
+    assets: [
+      { id: uid('a'), name: '30 张生蚝内里 WebP 图集（6种品级）', category: 'env', stage: 'placeholder', owner: 'AI生图/压缩', notes: '白盒期暂用矢量绘制替代，需压至总计 ≤ 2.4MB' },
+      { id: uid('a'), name: '粗糙蚝壳与泥沙刮刮乐顶层纹理', category: 'ui', stage: 'integrated', owner: '程序/Canvas', notes: '已适配 destination-out 擦除' },
+      { id: uid('a'), name: '碎裂惩罚音效 & 金币暴涨成交音效', category: 'sfx', stage: 'wip', owner: '音频', notes: '玻璃碎裂瞬间掉价反差感关键' },
+      { id: uid('a'), name: '深夜海鲜摊主视觉封面 (cover-oyster.jpg)', category: 'ui', stage: 'final', owner: 'Nano Banana', notes: '黑珍珠夜市质感已定稿' }
+    ],
+    balanceSheets: [
+      {
+        id: uid('bs'),
+        name: '生蚝品级与动态报价数值表',
+        columns: ['品级类型', '出现权重', '物品底价(￥)', '全露理论最高(￥)', '瑕疵惩罚系数', '情绪定位'],
+        rows: [
+          ['保底金光黑珍珠(首只)', '必出1次', '2800', '8800', '1.0', '前30秒暴富钩子'],
+          ['空壳 / 泥沙废蚝', '25%', '50', '50', '0.2', '诱发老板后悔药'],
+          ['普通白珠', '35%', '120', '360', '0.8', '日常保本循环'],
+          ['双珠 / 多珠', '20%', '420', '1260', '0.85', '小惊喜正反馈'],
+          ['粉珍珠', '12%', '950', '2850', '0.9', '中档博弈心跳'],
+          ['裂纹极品珠', '5%', '1800', '5400', '0.2', '一刀地狱反差'],
+          ['完美极品黑珍珠', '3%', '3000', '9000', '1.0', '触发神秘土豪×2']
+        ]
+      }
+    ],
+    playtests: [
+      {
+        id: uid('pt'),
+        date: '2026-12-21',
+        version: 'oyster_king.html',
+        testers: '内部白盒实测',
+        highlights: '涂抹擦除报价即时跳动很有“赌石”手痒感。',
+        painPoints: '白盒占位图视觉冲击力不如真实珍珠贴图，需尽快替换 AI WebP 珍珠图。',
+        actions: '优先生成 6 张代表性生蚝 WebP 图进入垂直切片验证。'
+      }
+    ],
+    bugs: [],
+    release: {
+      targetDate: '',
+      wishlistTarget: 15000,
+      wishlistCurrent: 0,
+      storeUrl: '',
+      checklist: wechatReleaseChecklist(3.5),
+      devlogs: []
+    }
+  };
+
+  // 3. 汉字守城（Hanzi Defense）
+  const hG1 = uid('gdd'), hG2 = uid('gdd'), hG3 = uid('gdd'), hG4 = uid('gdd');
+  const hanzi = {
+    id: 'proj_wx_hanzi',
+    name: '汉字守城（Hanzi Defense）',
+    genre: '纯单机 IAA 水墨肉鸽塔防（微信小游戏）',
+    templateId: 'wechat_iaa',
+    coverImage: 'assets/cover-hanzi.svg',
+    prototypeUrl: 'prototypes/hanzi_defense_v2.html',
+    packageLimitMB: 1.5,
+    hook30s: '第 1 波仅刷 3 个慢速【妖】字，点“抽字”得两个【木】拖动合成爆出金色墨迹变【林】（双倍射速），15 秒割草清屏！',
+    createdAt: now,
+    updatedAt: now,
+    currentStage: 'vertical_slice',
+    gateChecks: { p_playable: true, p_fun_confirm: true, g_data_driven: true, vs_art_bible: true },
+    concept: {
+      pitch: '水墨宣纸风格的微信小游戏肉鸽塔防：直接用毛笔汉字当防御塔（木+木=林、木+火=焚、人+刀=侠），零角色帧动画却有 2 帧顿帧与墨迹飞溅的极爽割草打击感。',
+      audience: '喜欢《向僵尸开炮》《保卫萝卜》及国风汉字文化创意的塔防肉鸽玩家。',
+      engine: '原生 HTML5 Canvas + 水墨粒子系统 / 微信小游戏分包',
+      platform: '微信小游戏（纯单机 IAA · 首包 < 1.5MB）',
+      timeline: '6 周（v2 白盒与微信 v1 已初成 → 10 波调优与音效 2 周 → 提审上线）',
+      budget: '单人全栈（毛笔字体裁切 + 墨迹粒子，零角色动画外包）',
+      pillars: [
+        { id: uid('pil'), title: '汉字即兵种·零动画成本', desc: '省去 100% 角色骨骼与帧动画，用汉字字形与笔意直接传达技能机制。' },
+        { id: uid('pil'), title: '同字升阶 + 异字奇袭', desc: '既有木+木=林的直觉升级，也有人+刀=侠、木+火=焚的合成惊喜。' },
+        { id: uid('pil'), title: '拳拳到肉的水墨打击感', desc: '命中必带 2 帧顿帧 + 受击闪白 + 微震 + 木鱼/兵刃音效。' }
+      ],
+      antiGoals: [
+        '不做复杂迷宫造墙寻路（采用固定路径/城门防线，专注抽字合成爽感）',
+        '不做超过 20 个基础字根（控制单局合成表记忆负担）',
+        '不引入大型序列帧图片（坚持字体渲染 + 墨迹粒子，守住 1.5MB 首包）'
+      ],
+      coreLoop: [
+        { id: uid('lp'), title: '花金币抽汉字', desc: '随机抽取基础字根【木/火/水/金/人/刀/日/月】' },
+        { id: uid('lp'), title: '拖拽同异合成', desc: '同字升阶（林/炎）或异字奇袭（侠/焚/明）' },
+        { id: uid('lp'), title: '水墨割草守城', desc: '汉字塔自动索敌，触发顿帧闪白墨迹清屏' },
+        { id: uid('lp'), title: '波次肉鸽三选一', desc: '每波强化词条（可看广告“全都要”），冲刺 10 波通关' }
+      ]
+    },
+    iaaPlacements: [
+      { id: 'iaa_h1', name: '肉鸽全都要 / 刷新（高频）', trigger: '每波结束三选一界面', effect: '三个强化词条全都要 或 免费刷新一次', note: '单局触发 3~5 次，最高频变现核心' },
+      { id: 'iaa_h2', name: '天降神字【雷】', trigger: '城门血量低于 20% 危急弹窗', effect: '召唤巨大【雷】字清屏并恢复城门 50% 血量', note: '第 4 波【魔】Boss 强救场点' },
+      { id: 'iaa_h3', name: '开局双倍军饷', trigger: '开局前准备弹窗', effect: '初始金币翻倍，开局直接多抽 3 个字', note: '爽感起飞前置广告' }
+    ],
+    gdd: [
+      { id: hG1, category: 'core', status: 'locked', title: '水墨宣纸视觉与 2 帧顿帧打击感规范', tags: ['国风', '打击感'], content: '## 视觉基调\n- 宣纸暖黄底色 + 粗犷毛笔字体渲染 + 粒子/墨迹飞溅特效。\n\n## 打击感硬指标\n- 攻击命中必须带 2 帧顿帧（Hitstop）、敌人受击变白闪烁、微弱屏幕震动与清脆木鱼/兵刃音效。' },
+      { id: hG2, category: 'systems', status: 'locked', title: '核心合成表（同字升阶 & 异字奇袭）', tags: ['合成', '核心玩法'], content: '## 同字升阶\n- `木 + 木 = 林`（双发）\n- `火 + 火 = 炎`（范围灼烧）\n- `水 + 水 = 沝`（群体减速）\n- `金 + 金 = 鑫`（高额暴击）\n\n## 异字奇袭\n- `人 + 刀 = 侠`（高伤斩杀）\n- `木 + 火 = 焚`（大范围爆炸）\n- `日 + 月 = 明`（全屏破甲）' },
+      { id: hG3, category: 'world', status: 'wip', title: '10 波节奏曲线与第 4 波【魔】首领卡点', tags: ['波次', '肉鸽'], content: '单局共 10 波（3~5 分钟）。每清完 1 波弹出肉鸽三选一。\n- 第 1~3 波爽推。\n- 第 4 波首领【魔】字登场，血量骤增，制造首次卡点。\n- 第 8 波全屏怪海制造割草高潮。' },
+      { id: hG4, category: 'systems', status: 'locked', title: 'IAA 激励视频三大卡点', tags: ['IAA', '变现'], content: '1. **肉鸽全都要**：三选一全拿或免费刷新（高频）。\n2. **天降神字【雷】**：血量 < 20% 时清屏 + 回血 50%。\n3. **开局双倍军饷**：开局金币翻倍多抽 3 字。' }
+    ],
+    tasks: [
+      { id: uid('t'), title: '完成汉字守城 v2 增强版白盒 (hanzi_defense_v2.html)', discipline: 'code', status: 'done', priority: 'high', stage: 'prototype', gddId: hG2, estimate: '12h' },
+      { id: uid('t'), title: '迁移微信小游戏工程包 (hanzi_defense_wechat_v1)', discipline: 'code', status: 'done', priority: 'high', stage: 'vertical_slice', gddId: hG1, estimate: '8h' },
+      { id: uid('t'), title: '调优第 4 波【魔】Boss 血量与第 8 波怪海密度', discipline: 'design', status: 'in_progress', priority: 'high', stage: 'vertical_slice', gddId: hG3, estimate: '4h' },
+      { id: uid('t'), title: '补齐木鱼/兵刃/墨迹爆裂/天雷 8 组核心音效', discipline: 'audio', status: 'sprint', priority: 'high', stage: 'vertical_slice', gddId: hG1, estimate: '5h' },
+      { id: uid('t'), title: '嵌入轻量化毛笔字体子集（仅含游戏用字，压至 ≤ 400KB）', discipline: 'art', status: 'sprint', priority: 'medium', stage: 'vertical_slice', gddId: hG1, estimate: '3h' },
+      { id: uid('t'), title: '接入微信流量主：肉鸽全都要 / 天降【雷】 / 双倍军饷', discipline: 'code', status: 'backlog', priority: 'high', stage: 'production', gddId: hG4, estimate: '5h' }
+    ],
+    assets: [
+      { id: uid('a'), name: '水墨宣纸底纹 + 城门防线背景', category: 'env', stage: 'integrated', owner: 'Canvas/主美', notes: '已集成进 v2 原型' },
+      { id: uid('a'), name: '毛笔书法字体子集裁剪包 (WOFF2/TTF)', category: 'ui', stage: 'placeholder', owner: '程序', notes: '需用 fonttools 裁剪常用汉字保首包 < 1.5MB' },
+      { id: uid('a'), name: '墨迹飞溅粒子与受击闪白 Shader/Canvas', category: 'vfx', stage: 'final', owner: '程序', notes: 'v2 打击感已到位' },
+      { id: uid('a'), name: '木鱼清脆击打 + 兵刃斩杀 + 惊雷音效', category: 'sfx', stage: 'wip', owner: '音频', notes: '部分暂用 WebAudio 合成，待补真人木鱼采样' },
+      { id: uid('a'), name: '国风水墨主视觉封面 (cover-hanzi.svg)', category: 'ui', stage: 'final', owner: '工作室设计', notes: '朱砂金墨护盾与【焚/魔】对峙构图' }
+    ],
+    balanceSheets: [
+      {
+        id: uid('bs'),
+        name: '汉字合成与塔防数值表',
+        columns: ['汉字', '合成公式', '基础伤害', '攻速(次/秒)', '特效机制', '定位'],
+        rows: [
+          ['木', '基础抽字', '12', '1.2', '单体墨弹', '基础前排'],
+          ['林', '木 + 木', '14×2', '2.2', '双发连射', '第1波清屏核心'],
+          ['炎', '火 + 火', '26', '0.9', '范围灼烧DOT', '群体清杂'],
+          ['沝', '水 + 水', '15', '1.1', '群体减速40%', '控场减速'],
+          ['鑫', '金 + 金', '55', '0.8', '35%暴击×2.5', '单体打Boss'],
+          ['侠', '人 + 刀', '70', '1.3', '残血斩杀', '异字刺客'],
+          ['焚', '木 + 火', '85', '0.7', '大范围墨爆', '异字清场王牌'],
+          ['明', '日 + 月', '40', '1.0', '全屏破甲+25%易伤', '终局辅助核心']
+        ]
+      }
+    ],
+    playtests: [
+      {
+        id: uid('pt'),
+        date: '2026-12-21',
+        version: 'hanzi_defense_v2.html',
+        testers: '内部白盒实测',
+        highlights: '第 1 波【木+木=林】合成直观无需教程，顿帧与墨迹飞溅手感非常爽。',
+        painPoints: '异字奇袭公式（如 日+月=明）玩家初玩不知道可以这样合。',
+        actions: '拖拽选中字根时，可与之合成的目标字自动发出金色呼吸描边提示。'
+      }
+    ],
+    bugs: [],
+    release: {
+      targetDate: '',
+      wishlistTarget: 20000,
+      wishlistCurrent: 0,
+      storeUrl: '',
+      checklist: wechatReleaseChecklist(1.5),
+      devlogs: []
+    }
+  };
+
+  return [untangle, oyster, hanzi];
+};
+

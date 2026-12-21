@@ -125,12 +125,13 @@ window.GSW = window.GSW || {};
   }
 
   function createInitialState() {
-    const starter = window.GSW.createProjectFromTemplate('roguelike');
+    const wechatProjects = window.GSW.createWechatPortfolioProjects();
     return {
       version: 1,
-      activeProjectId: starter.id,
+      schemaVersion: 2,
+      activeProjectId: wechatProjects[0].id,
       updatedAt: new Date().toISOString(),
-      projects: [starter]
+      projects: wechatProjects
     };
   }
 
@@ -147,6 +148,20 @@ window.GSW = window.GSW || {};
         const init = createInitialState();
         saveState(init);
         return init;
+      }
+      // Schema v2 migration: merge the 3 WeChat mini-games if missing
+      if ((parsed.schemaVersion || 1) < 2) {
+        const wechatProjects = window.GSW.createWechatPortfolioProjects();
+        const existingIds = new Set(parsed.projects.map(p => p.id));
+        const toPrepend = wechatProjects.filter(wp => !existingIds.has(wp.id));
+        if (toPrepend.length) {
+          parsed.projects = [...toPrepend, ...parsed.projects];
+        }
+        if (parsed.projects.some(p => p.id === 'proj_wx_untangle')) {
+          parsed.activeProjectId = 'proj_wx_untangle';
+        }
+        parsed.schemaVersion = 2;
+        saveState(parsed);
       }
       return parsed;
     } catch {
@@ -226,7 +241,19 @@ window.GSW = window.GSW || {};
     const lines = [];
     lines.push(`# ${project.name} — 游戏设计文档 (GDD)`);
     lines.push('');
-    lines.push(`> 品类：${project.genre} ｜ 引擎：${project.concept.engine} ｜ 平台：${project.concept.platform} ｜ 当前阶段：${evalInfo.currentGate.num} ${evalInfo.currentGate.name}`);
+    lines.push(`> 品类：${project.genre} ｜ 引擎：${project.concept.engine} ｜ 平台：${project.concept.platform} ｜ 当前阶段：${evalInfo.currentGate.num} ${evalInfo.currentGate.name}${project.packageLimitMB ? ` ｜ 首包红线：≤ ${project.packageLimitMB} MB` : ''}`);
+    lines.push('');
+    if (project.hook30s) {
+      lines.push(`> **前 30 秒钩子**：${project.hook30s}`);
+      lines.push('');
+    }
+    if (Array.isArray(project.iaaPlacements) && project.iaaPlacements.length) {
+      lines.push('### IAA 激励视频变现卡点');
+      project.iaaPlacements.forEach((ad, i) => {
+        lines.push(`${i + 1}. **${ad.name}**（触发：${ad.trigger}）→ ${ad.effect}`);
+      });
+      lines.push('');
+    }
     lines.push('');
     lines.push('## 1. 立项与电梯简报');
     lines.push(`- **一句话定位**：${project.concept.pitch || '（待补充）'}`);

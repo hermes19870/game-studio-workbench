@@ -15,12 +15,14 @@
   let assetFilterCat = 'all';
   let assetFilterStage = 'all';
   let activeSheetIdx = 0;
+  let protoWideMode = false;
   let aiHistory = [];
   let aiBusy = false;
   let sessionPassphrase = '';
 
   const VIEW_META = {
     overview: { title: '总览与阶段门', sub: '七大研发里程碑逐格放行，实时监测范围膨胀与质量红线' },
+    prototype: { title: '白盒原型实测', sub: '内嵌微信小游戏竖屏模拟器，一边实测手感与 IAA 卡点，一边记录试玩日志' },
     concept: { title: '立项与核心循环', sub: '一句话定位 + 3 条设计支柱 + Anti-Goals 边界 + 30 秒 Core Loop' },
     gdd: { title: '活文档 GDD 元素树', sub: '模块化设计文档，直接挂接生产任务，拒绝百页过期死文档' },
     kanban: { title: '五学科任务看板', sub: '策划 / 程序 / 美术 / 音频 / 测试 并行推进，支持拖拽流转' },
@@ -106,6 +108,10 @@
 
     // Badges
     document.getElementById('badgeOverview').textContent = `${evalInfo.currentIdx + 1}/7`;
+    const protoBadge = document.getElementById('badgeProto');
+    if (protoBadge) protoBadge.textContent = p.prototypeUrl ? 'PLAY' : '—';
+    const quickProtoBtn = document.getElementById('btnQuickPlayProto');
+    if (quickProtoBtn) quickProtoBtn.classList.toggle('hidden', !p.prototypeUrl);
     document.getElementById('badgeGdd').textContent = String(p.gdd.length);
     document.getElementById('badgeKanban').textContent = `${evalInfo.doneTasks}/${evalInfo.totalTasks}`;
     document.getElementById('badgeAssets').textContent = String(p.assets.length);
@@ -182,8 +188,68 @@
         </div>`;
     }).join('');
 
+    const portfolioProjects = state.projects.filter(x => x.coverImage || x.prototypeUrl);
+    const portfolioHtml = portfolioProjects.length ? `
+      <div class="stack-sm">
+        <div class="row-between">
+          <strong style="font-size:13.5px">🎮 微信小游戏立项矩阵（点击切换管理，或直接启动白盒原型实测）</strong>
+          <span class="small muted">共 ${portfolioProjects.length} 款 · 纯单机 IAA 免版号赛道</span>
+        </div>
+        <div class="portfolio-grid">
+          ${portfolioProjects.map(proj => {
+            const pev = Store.evaluateProject(proj);
+            const isAct = proj.id === p.id;
+            return `
+              <div class="game-cover-card ${isAct ? 'active' : ''}" data-pick-proj="${esc(proj.id)}">
+                <div class="cover-media">
+                  ${proj.coverImage ? `<img src="${esc(proj.coverImage)}" alt="${esc(proj.name)}" />` : ''}
+                  <div class="cover-vignette"></div>
+                  <div class="cover-badges-top">
+                    <span class="cover-pill ${isAct ? 'active-pill' : ''}">${isAct ? '当前管理' : `${pev.currentGate.num} ${esc(pev.currentGate.name)}`}</span>
+                    ${proj.packageLimitMB ? `<span class="cover-pill">首包 &lt; ${proj.packageLimitMB}MB</span>` : ''}
+                  </div>
+                  <div class="cover-title-overlay">
+                    <h3>${esc(proj.name)}</h3>
+                    <div class="sub">${esc(proj.genre)}</div>
+                  </div>
+                </div>
+                <div class="cover-body">
+                  <div class="row-between small">
+                    <span class="muted">当前阶段：${pev.currentGate.num} ${esc(pev.currentGate.name)}</span>
+                    <span class="mono" style="color:var(--emerald)">${pev.taskPct}% 任务</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" style="width:${pev.taskPct}%"></div></div>
+                  <div class="cover-actions">
+                    <button class="btn btn-sm ${isAct ? 'btn-primary' : ''}" data-pick-proj="${esc(proj.id)}" style="flex:1">${isAct ? '✓ 管理中' : '切换管理'}</button>
+                    ${proj.prototypeUrl ? `<button class="btn btn-sm btn-coral" data-play-proj="${esc(proj.id)}">▶ 试玩原型</button>` : ''}
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>` : '';
+
+    const iaaHtml = Array.isArray(p.iaaPlacements) && p.iaaPlacements.length ? `
+      <div class="card stack-sm">
+        <div class="card-header" style="margin-bottom:0">
+          <h2 class="card-title">💰 IAA 激励视频变现卡点（${p.iaaPlacements.length}）</h2>
+          ${p.prototypeUrl ? `<button class="btn btn-sm btn-coral" id="btnOverviewPlayProto">▶ 进模拟器实测</button>` : ''}
+        </div>
+        <div class="stack-sm">
+          ${p.iaaPlacements.map(ad => `
+            <div class="iaa-card">
+              <div class="row-between" style="margin-bottom:3px">
+                <strong style="font-size:13px">${esc(ad.name)}</strong>
+                <span class="mini-tag">${esc(ad.trigger)}</span>
+              </div>
+              <div class="small muted">${esc(ad.effect)} · ${esc(ad.note || '')}</div>
+            </div>`).join('')}
+        </div>
+      </div>` : '';
+
     container.innerHTML = `
       <div class="stack-lg">
+        ${portfolioHtml}
         ${ev.warnings.length ? `
           <div class="alert-banner warn">
             <div>
@@ -271,6 +337,7 @@
                 <button class="btn btn-sm btn-danger" id="btnDeleteProject">删除当前项目</button>
               </div>
             </div>
+            ${iaaHtml}
           </div>
         </div>
       </div>
@@ -313,6 +380,34 @@
         toast('已更新项目名称');
       }
     });
+
+    container.querySelectorAll('[data-pick-proj]').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.closest('[data-play-proj]')) return;
+        const pid = el.dataset.pickProj;
+        if (pid && pid !== p.id) {
+          state.activeProjectId = pid;
+          selectedGddId = null;
+          activeSheetIdx = 0;
+          Store.saveState(state);
+          renderAll();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-play-proj]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        state.activeProjectId = btn.dataset.playProj;
+        selectedGddId = null;
+        activeSheetIdx = 0;
+        Store.saveState(state);
+        switchView('prototype');
+      });
+    });
+
+    const ovPlay = container.querySelector('#btnOverviewPlayProto');
+    if (ovPlay) ovPlay.addEventListener('click', () => switchView('prototype'));
 
     container.querySelector('#btnDeleteProject').addEventListener('click', () => {
       if (state.projects.length <= 1) return toast('至少需保留一个项目，请先新建后再删除。', 'err');
@@ -1344,6 +1439,151 @@
     });
   }
 
+  // ==================== VIEW 9: PROTOTYPE PLAYGROUND ====================
+  function renderPrototype(container, p) {
+    const protoProjects = state.projects.filter(x => x.prototypeUrl);
+    const hasUrl = Boolean(p.prototypeUrl && p.prototypeUrl.trim());
+    const ev = Store.evaluateProject(p);
+
+    container.innerHTML = `
+      <div class="stack-md">
+        <div class="card row-between" style="padding:10px 14px;flex-wrap:wrap">
+          <div class="row-gap-xs" style="flex-wrap:wrap">
+            <span class="small muted">切换实测原型：</span>
+            ${protoProjects.map(proj => `
+              <button class="btn btn-sm ${proj.id === p.id ? 'btn-coral' : 'btn-ghost'}" data-sw-proto="${esc(proj.id)}">▶ ${esc(proj.name)}</button>
+            `).join('')}
+          </div>
+          <div class="row-gap-xs">
+            <button class="btn btn-sm" id="btnProtoReload" ${!hasUrl ? 'disabled' : ''}>🔄 重载原型</button>
+            <button class="btn btn-sm" id="btnProtoToggleWidth">${protoWideMode ? '📱 竖屏 390px' : '🖥 宽屏模式'}</button>
+            ${hasUrl ? `<a class="btn btn-sm btn-ghost" href="${esc(p.prototypeUrl)}" target="_blank" rel="noopener">↗ 新标签全屏</a>` : ''}
+          </div>
+        </div>
+
+        <div class="proto-layout ${protoWideMode ? 'wide-mode' : ''}">
+          <div class="phone-stage">
+            <div class="phone-bezel">
+              <div class="phone-statusbar">
+                <span class="mono">01:25 · 5G</span>
+                <span style="font-weight:600;color:var(--text)">${esc(p.name.split('（')[0])}</span>
+                <span class="wx-capsule">••• | ◉</span>
+              </div>
+              ${hasUrl
+                ? `<iframe id="protoIframe" class="proto-iframe" src="${esc(p.prototypeUrl)}" title="${esc(p.name)} 白盒原型"></iframe>`
+                : `<div style="padding:48px 20px;text-align:center" class="stack-md">
+                    <div class="muted">当前项目尚未绑定 HTML5 白盒原型路径。</div>
+                    <div class="row-gap-xs" style="justify-content:center">
+                      <input type="text" id="inpBindProtoUrl" placeholder="输入相对路径如 prototypes/demo.html" style="width:260px" />
+                      <button class="btn btn-sm btn-primary" id="btnSaveProtoUrl">绑定</button>
+                    </div>
+                  </div>`}
+            </div>
+          </div>
+
+          <div class="stack-md">
+            <div class="card stack-sm">
+              <div class="card-header" style="margin-bottom:0">
+                <h2 class="card-title">项目规格与 30 秒钩子对照</h2>
+                ${p.packageLimitMB ? `<span class="tag tag-cyan mono">首包红线 ≤ ${p.packageLimitMB}MB</span>` : ''}
+              </div>
+              <div class="small" style="padding:10px 12px;background:var(--bg-input);border-radius:8px;border:1px solid var(--border)">
+                <strong style="color:var(--accent)">前 30 秒钩子：</strong>${esc(p.hook30s || p.concept.pitch || '暂无描述')}
+              </div>
+              <div class="row-gap-xs" style="flex-wrap:wrap;padding-top:4px">
+                <span class="tag">当前阶段：${ev.currentGate.num} ${esc(ev.currentGate.name)}</span>
+                <span class="tag tag-emerald">已记录试玩 ${p.playtests.length} 次</span>
+                <span class="tag">引擎：${esc(p.concept.engine)}</span>
+              </div>
+            </div>
+
+            ${Array.isArray(p.iaaPlacements) && p.iaaPlacements.length ? `
+              <div class="card stack-sm">
+                <h2 class="card-title">IAA 激励视频变现卡点核对</h2>
+                ${p.iaaPlacements.map(ad => `
+                  <div class="iaa-card">
+                    <div class="row-between">
+                      <strong style="font-size:13px">${esc(ad.name)}</strong>
+                      <span class="mini-tag">${esc(ad.trigger)}</span>
+                    </div>
+                    <div class="small muted" style="margin-top:3px">${esc(ad.effect)} · ${esc(ad.note || '')}</div>
+                  </div>`).join('')}
+              </div>` : ''}
+
+            <div class="card stack-md">
+              <div class="card-header" style="margin-bottom:0">
+                <h2 class="card-title">⚡ 边玩边记 · 快速追加试玩日志</h2>
+                <span class="small muted">自动同步到 QA 与阶段门</span>
+              </div>
+              <form id="quickPlaytestForm" class="stack-sm">
+                <div class="grid-2">
+                  <label class="field"><span>版本标签</span><input type="text" name="version" value="${esc((p.prototypeUrl || '').split('/').pop() || 'v0.1')}" required /></label>
+                  <label class="field"><span>试玩人</span><input type="text" name="testers" value="制作人实测" required /></label>
+                </div>
+                <label class="field"><span>手感爽点 / 亮点</span><textarea name="highlights" rows="2" placeholder="例：音效与震动反馈清脆，30秒内进入状态..."></textarea></label>
+                <label class="field"><span>卡点 / 问题（必填）</span><textarea name="painPoints" rows="2" required placeholder="例：第2关某处提示不够明显，或屏幕适配有遮挡..."></textarea></label>
+                <label class="field"><span>下一步修改决策</span><textarea name="actions" rows="2" placeholder="例：放大按钮热区，优化前3秒引导..."></textarea></label>
+                <div class="row-between">
+                  <button type="button" class="btn btn-sm btn-ghost" id="btnProtoGoQa">查看全部试玩与 Bug →</button>
+                  <button type="submit" class="btn btn-sm btn-emerald">保存本次试玩日志</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-sw-proto]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeProjectId = btn.dataset.swProto;
+        selectedGddId = null;
+        activeSheetIdx = 0;
+        Store.saveState(state);
+        renderAll();
+      });
+    });
+
+    const reloadBtn = container.querySelector('#btnProtoReload');
+    if (reloadBtn) {
+      reloadBtn.addEventListener('click', () => {
+        const ifr = document.getElementById('protoIframe');
+        if (ifr) ifr.src = ifr.src;
+      });
+    }
+
+    container.querySelector('#btnProtoToggleWidth').addEventListener('click', () => {
+      protoWideMode = !protoWideMode;
+      renderPrototype(container, p);
+    });
+
+    const bindBtn = container.querySelector('#btnSaveProtoUrl');
+    if (bindBtn) {
+      bindBtn.addEventListener('click', () => {
+        const val = container.querySelector('#inpBindProtoUrl').value.trim();
+        if (val) { p.prototypeUrl = val; commit(); }
+      });
+    }
+
+    container.querySelector('#btnProtoGoQa').addEventListener('click', () => switchView('qa'));
+
+    container.querySelector('#quickPlaytestForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      p.playtests.unshift({
+        id: uid('pt'),
+        date: new Date().toISOString().slice(0, 10),
+        version: String(fd.get('version') || ''),
+        testers: String(fd.get('testers') || ''),
+        highlights: String(fd.get('highlights') || ''),
+        painPoints: String(fd.get('painPoints') || ''),
+        actions: String(fd.get('actions') || '')
+      });
+      commit();
+      toast('已保存试玩反馈并同步到 QA 与阶段门');
+    });
+  }
+
   // ==================== MODALS: NEW PROJECT / SYNC / SECURITY / AI ====================
   function openNewProjectModal() {
     openModal('新建游戏项目（选择行业预设模板）', `
@@ -1355,6 +1595,7 @@
         <label class="field">
           <span>起步模板</span>
           <select name="template">
+            <option value="wechat_iaa">微信小游戏纯单机 IAA（含首包红线、激励视频位与微信提审清单）</option>
             <option value="roguelike">2D 动作肉鸽 / Roguelike（含完整示例数据与数值表）</option>
             <option value="rpg">RPG 探索冒险（含商贸/地图/角色设计树）</option>
             <option value="avg">剧情向悬疑 AVG / 互动小说（含分支与立绘配音管线）</option>
@@ -1658,6 +1899,7 @@
     const p = getProject();
     switch (currentView) {
       case 'overview': renderOverview(main, p); break;
+      case 'prototype': renderPrototype(main, p); break;
       case 'concept': renderConcept(main, p); break;
       case 'gdd': renderGdd(main, p); break;
       case 'kanban': renderKanban(main, p); break;
@@ -1693,6 +1935,10 @@
     });
 
     document.getElementById('btnNewProject').addEventListener('click', openNewProjectModal);
+    const quickProtoBtn = document.getElementById('btnQuickPlayProto');
+    if (quickProtoBtn) {
+      quickProtoBtn.addEventListener('click', () => switchView('prototype'));
+    }
     document.getElementById('btnOpenSync').addEventListener('click', openSyncModal);
     document.getElementById('btnOpenSecurity').addEventListener('click', openSecurityModal);
     document.getElementById('btnLockNow').addEventListener('click', () => {

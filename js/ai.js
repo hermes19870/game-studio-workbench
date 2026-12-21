@@ -34,11 +34,16 @@ window.GSW = window.GSW || {};
     const antiGoals = project.concept.antiGoals.filter(x => x.trim()).map(x => `- ${x}`).join('\n');
     const loop = project.concept.coreLoop.map(s => `${s.title}(${s.desc})`).join(' -> ');
     const gddTitles = project.gdd.map(g => `[${g.category}] ${g.title}`).join('；');
+    const iaa = Array.isArray(project.iaaPlacements) && project.iaaPlacements.length
+      ? project.iaaPlacements.map(a => `${a.name}(${a.trigger})`).join('；')
+      : '无';
     return [
       `项目名称：${project.name}（品类：${project.genre}）`,
-      `引擎/平台/周期：${project.concept.engine} / ${project.concept.platform} / ${project.concept.timeline}`,
+      `引擎/平台/周期：${project.concept.engine} / ${project.concept.platform} / ${project.concept.timeline}${project.packageLimitMB ? `（首包红线 ≤ ${project.packageLimitMB}MB）` : ''}`,
       `当前阶段门：${evalInfo.currentGate.num} ${evalInfo.currentGate.name}（门禁达成 ${evalInfo.currentGate.passedCount}/${evalInfo.currentGate.totalCount}）`,
       `电梯简报：${project.concept.pitch || '（尚未填写）'}`,
+      `前 30 秒钩子：${project.hook30s || '（未填）'}`,
+      `IAA 激励视频卡点：${iaa}`,
       `设计支柱：\n${pillars || '（未填）'}`,
       `绝对不做清单（Anti-Goals）：\n${antiGoals || '（未填）'}`,
       `核心循环：${loop || '（未填）'}`,
