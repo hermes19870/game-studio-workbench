@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>拆解强迫症 · 一团乱麻白盒原型</title>
+  <title>拆解强迫症 · 立体穿插一团乱麻</title>
   <style>
     :root {
-      --bg: #1e1b18;
       --mat-light: #f6efe2;
       --mat-dark: #e6dac4;
       --ink: #2b241d;
@@ -50,14 +49,14 @@
     .hud {
       position: relative;
       z-index: 10;
-      padding: 12px 14px 8px;
+      padding: 12px 14px 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       background: linear-gradient(180deg, rgba(246,239,226,0.96) 0%, rgba(246,239,226,0) 100%);
     }
-    .hud-left { display: flex; align-items: center; gap: 8px; }
+    .hud-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .badge {
       background: var(--ink);
       color: #fff8ee;
@@ -65,41 +64,41 @@
       font-weight: 700;
       padding: 5px 10px;
       border-radius: 999px;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.15);
     }
-    .counter-pill {
+    .stat-pill {
       background: var(--card);
       border: 1px solid var(--border);
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       color: var(--ink);
     }
-    .hud-right { display: flex; align-items: center; gap: 6px; }
+    .stat-pill.warn { color: #d94826; border-color: rgba(217,72,38,0.35); background: #fff3ef; }
+    .hud-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .icon-btn {
-      width: 34px; height: 34px;
+      width: 32px; height: 32px;
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--ink);
-      font-size: 15px;
+      font-size: 14px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease;
     }
     .icon-btn:active { transform: scale(0.92); }
     .sub-bar {
       position: relative;
       z-index: 10;
-      padding: 0 14px 6px;
+      padding: 0 14px 4px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
     }
     .status-toast {
@@ -108,7 +107,7 @@
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
       z-index: 20;
-      background: rgba(43, 36, 29, 0.9);
+      background: rgba(43, 36, 29, 0.92);
       color: #fff9f0;
       padding: 6px 14px;
       border-radius: 999px;
@@ -120,39 +119,36 @@
       white-space: nowrap;
       box-shadow: 0 6px 18px rgba(0,0,0,0.22);
     }
-    .status-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-    /* Stage */
+    .status-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .stage-wrap {
       position: relative;
       flex: 1;
       width: 100%;
       overflow: hidden;
-      cursor: pointer;
+      touch-action: none;
+      cursor: grab;
     }
+    .stage-wrap:active { cursor: grabbing; }
     canvas#nestCanvas {
       width: 100%;
       height: 100%;
       display: block;
     }
-    /* Cable Legend Strip */
     .legend-strip {
       position: relative;
       z-index: 10;
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 5px;
-      padding: 4px 12px 6px;
+      gap: 4px;
+      padding: 3px 10px 5px;
     }
     .legend-chip {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 11px;
-      padding: 3px 8px;
+      font-size: 10.5px;
+      padding: 2.5px 7px;
       border-radius: 999px;
       background: rgba(255,255,255,0.68);
       border: 1px solid var(--border);
@@ -164,86 +160,83 @@
       text-decoration: line-through;
       transform: scale(0.94);
     }
-    .legend-dot {
-      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-    }
-    /* Bottom IAA Toolbar */
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
     .toolbar {
       position: relative;
       z-index: 10;
-      padding: 8px 14px 14px;
+      padding: 6px 12px 12px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       background: linear-gradient(0deg, rgba(230,218,196,0.98) 0%, rgba(230,218,196,0.2) 100%);
     }
     .tool-btn {
-      position: relative;
       border: 1px solid var(--border);
       background: var(--card);
-      border-radius: 14px;
-      padding: 9px 6px;
+      border-radius: 13px;
+      padding: 8px 5px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       cursor: pointer;
       color: var(--ink);
       box-shadow: 0 4px 10px rgba(43,36,29,0.08);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
     }
-    .tool-btn:hover { background: #ffffff; }
     .tool-btn:active { transform: translateY(1px) scale(0.97); }
     .tool-btn.active {
       border-color: var(--accent);
       background: #fff3ec;
       box-shadow: 0 0 0 2px rgba(255,107,53,0.25);
     }
-    .tool-ico { font-size: 18px; line-height: 1; }
-    .tool-name { font-size: 12px; font-weight: 700; }
-    .tool-tag {
-      font-size: 10px;
-      color: var(--muted);
-    }
-    /* Victory Modal */
-    .win-overlay {
+    .tool-ico { font-size: 17px; line-height: 1; }
+    .tool-name { font-size: 11.5px; font-weight: 700; }
+    .tool-tag { font-size: 9.5px; color: var(--muted); }
+    /* Modals */
+    .modal-overlay {
       position: absolute;
       inset: 0;
       z-index: 30;
-      background: rgba(30, 24, 18, 0.56);
+      background: rgba(30, 24, 18, 0.58);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .win-overlay.show { display: flex; }
-    .win-card {
+    .modal-overlay.show { display: flex; }
+    .modal-card {
       width: 100%;
       max-width: 320px;
       background: #fffaf2;
       border-radius: 22px;
-      padding: 24px 20px;
+      padding: 22px 20px;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.35);
       border: 1px solid rgba(255,255,255,0.8);
     }
-    .win-emoji { font-size: 42px; margin-bottom: 6px; }
-    .win-title { font-size: 20px; font-weight: 800; margin: 0 0 6px; }
-    .win-desc { font-size: 13px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
-    .win-btn {
+    .modal-emoji { font-size: 40px; margin-bottom: 6px; }
+    .modal-title { font-size: 19px; font-weight: 800; margin: 0 0 6px; }
+    .modal-desc { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+    .modal-btn {
       width: 100%;
       border: none;
-      border-radius: 14px;
-      padding: 12px 16px;
-      font-size: 15px;
+      border-radius: 13px;
+      padding: 11px 16px;
+      font-size: 14.5px;
       font-weight: 700;
       background: linear-gradient(135deg, #ff7847, #ff5424);
       color: #fff;
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(255,84,36,0.35);
+      margin-bottom: 8px;
     }
-    .win-btn:active { transform: scale(0.98); }
+    .modal-btn.secondary {
+      background: #efe7d8;
+      color: var(--ink);
+      box-shadow: none;
+      margin-bottom: 0;
+    }
   </style>
 </head>
 <body>
@@ -251,16 +244,17 @@
     <div class="hud">
       <div class="hud-left">
         <span class="badge" id="levelBadge">第 1 团乱麻</span>
-        <span class="counter-pill" id="remainPill">剩余 6 / 6 根</span>
+        <span class="stat-pill" id="crossPill">交叉 0 处</span>
+        <span class="stat-pill" id="movesPill">步数 12</span>
       </div>
       <div class="hud-right">
         <button class="icon-btn" id="soundBtn" title="音效开关">🔊</button>
-        <button class="icon-btn" id="restartBtn" title="重置本局">↺</button>
+        <button class="icon-btn" id="restartBtn" title="重开本关">↺</button>
       </div>
     </div>
     <div class="sub-bar">
-      <span id="tipText">观察压叠顺序，抽出最上方未被压住的线</span>
-      <span id="movesText">步数 0</span>
+      <span id="remainText">剩余 6 / 6 根 · 拖拽插头到空孔解开穿插</span>
+      <span id="lockInfo">🔒 1 端固定</span>
     </div>
 
     <div class="status-toast" id="toast"></div>
@@ -275,26 +269,36 @@
       <button class="tool-btn" id="toolScissors">
         <span class="tool-ico">✂️</span>
         <span class="tool-name">强力剪刀</span>
-        <span class="tool-tag" id="scissorsTag">广告解锁 · 强抽1根</span>
+        <span class="tool-tag" id="scissorsTag">广告 · 剪断1根线</span>
       </button>
       <button class="tool-btn" id="toolHint">
         <span class="tool-ico">💡</span>
-        <span class="tool-name">高亮提示</span>
-        <span class="tool-tag">指出可抽好线</span>
+        <span class="tool-name">走法提示</span>
+        <span class="tool-tag">指出最优解结步</span>
       </button>
-      <button class="tool-btn" id="toolShuffle">
-        <span class="tool-ico">🔄</span>
-        <span class="tool-name">重揉一团</span>
-        <span class="tool-tag">重新打散压叠</span>
+      <button class="tool-btn" id="toolAddMoves">
+        <span class="tool-ico">➕</span>
+        <span class="tool-name">续命+5步</span>
+        <span class="tool-tag">广告 · 增加步数</span>
       </button>
     </div>
 
-    <div class="win-overlay" id="winOverlay">
-      <div class="win-card">
-        <div class="win-emoji">✨🧶✨</div>
-        <h2 class="win-title">桌面彻底清爽了！</h2>
-        <p class="win-desc" id="winStats">共抽出 6 根纠缠数码线，极度舒适！</p>
-        <button class="win-btn" id="nextLevelBtn">挑战下一团乱麻</button>
+    <div class="modal-overlay" id="winOverlay">
+      <div class="modal-card">
+        <div class="modal-emoji">✨🧶✨</div>
+        <h2 class="modal-title">乱麻彻底理顺了！</h2>
+        <p class="modal-desc" id="winStats"></p>
+        <button class="modal-btn" id="nextLevelBtn">挑战下一团乱麻</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="loseOverlay">
+      <div class="modal-card">
+        <div class="modal-emoji">😵‍💫🔌</div>
+        <h2 class="modal-title">步数用光啦！</h2>
+        <p class="modal-desc">还差一点就能理顺这团乱麻，看个激励广告续命 5 步吧！</p>
+        <button class="modal-btn" id="reviveBtn">➕ 激励复活（+5步）</button>
+        <button class="modal-btn secondary" id="retryBtn">↺ 重新挑战本关</button>
       </div>
     </div>
   </div>
@@ -304,94 +308,57 @@
       const canvas = document.getElementById('nestCanvas');
       const ctx = canvas.getContext('2d');
       const levelBadge = document.getElementById('levelBadge');
-      const remainPill = document.getElementById('remainPill');
-      const movesText = document.getElementById('movesText');
-      const tipText = document.getElementById('tipText');
+      const crossPill = document.getElementById('crossPill');
+      const movesPill = document.getElementById('movesPill');
+      const remainText = document.getElementById('remainText');
+      const lockInfo = document.getElementById('lockInfo');
       const legendStrip = document.getElementById('legendStrip');
       const toastEl = document.getElementById('toast');
       const winOverlay = document.getElementById('winOverlay');
       const winStats = document.getElementById('winStats');
+      const loseOverlay = document.getElementById('loseOverlay');
       const soundBtn = document.getElementById('soundBtn');
       const restartBtn = document.getElementById('restartBtn');
       const nextLevelBtn = document.getElementById('nextLevelBtn');
+      const reviveBtn = document.getElementById('reviveBtn');
+      const retryBtn = document.getElementById('retryBtn');
       const toolScissors = document.getElementById('toolScissors');
       const toolHint = document.getElementById('toolHint');
-      const toolShuffle = document.getElementById('toolShuffle');
+      const toolAddMoves = document.getElementById('toolAddMoves');
       const scissorsTag = document.getElementById('scissorsTag');
 
+      const NODE_COUNT = 26;
+      const CABLE_SPECS = [
+        { id: 'mouse',    name: '珊瑚红鼠标线',   color: '#E94F37', stripe: '#F9E6D8', width: 10.5, kind: 'mouse',    freq: 3.1, phase: 0.2 },
+        { id: 'typec',    name: '薄荷绿Type-C',  color: '#2EC4B6', stripe: '#EAFBF8', width: 10.0, kind: 'typec',    freq: 3.7, phase: 1.4 },
+        { id: 'coiled',   name: '鹅黄螺旋航插线', color: '#F4B942', stripe: '#FFF3C4', width: 13.5, kind: 'coiled',   freq: 2.8, phase: 2.5 },
+        { id: 'earbuds',  name: '晴空蓝3.5耳机',  color: '#56B4E9', stripe: '#FFFFFF', width: 8.5,  kind: 'earbuds',  freq: 4.1, phase: 3.6 },
+        { id: 'power',    name: '薰衣草磁环电源', color: '#9B7EDE', stripe: '#D7C9F7', width: 13.0, kind: 'power',    freq: 3.3, phase: 4.7 },
+        { id: 'paracord', name: '亮橘伞绳快充',   color: '#FF7828', stripe: '#FFB980', width: 11.0, kind: 'paracord', freq: 4.3, phase: 5.5 }
+      ];
+
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let W = 400, H = 540;
+      let W = 400, H = 520;
       let level = 1;
-      let moves = 0;
+      let movesLeft = 12;
+      let movesUsed = 0;
       let soundOn = true;
       let scissorsMode = false;
-      let hintCableId = null;
-      let hintTimer = 0;
+      let hintMove = null; // { cableId, endKey, fromIdx, toIdx, timer }
+      let sockets = [];
       let cables = [];
       let particles = [];
-      let blockedFlash = null; // { x, y, t, cableId }
+      let dragState = null; // { cable, endKey, x, y, hoverSocketIdx }
+      let selectedEnd = null; // { cable, endKey } for tap-to-move
       let audioCtx = null;
-
-      // 6 Iconic Tactile Cables matching cover-untangle.jpg
-      const CABLE_SPECS = [
-        {
-          id: 'mouse',
-          name: '珊瑚红鼠标线',
-          color: '#E94F37',
-          stripe: '#F9E6D8',
-          width: 11,
-          kind: 'mouse'
-        },
-        {
-          id: 'typec',
-          name: '薄荷绿Type-C',
-          color: '#2EC4B6',
-          stripe: '#EAFBF8',
-          width: 10.5,
-          kind: 'typec'
-        },
-        {
-          id: 'coiled',
-          name: '鹅黄螺旋航插线',
-          color: '#F4B942',
-          stripe: '#FFF3C4',
-          width: 14,
-          kind: 'coiled'
-        },
-        {
-          id: 'earbuds',
-          name: '晴空蓝3.5耳机',
-          color: '#56B4E9',
-          stripe: '#FFFFFF',
-          width: 8.5,
-          kind: 'earbuds'
-        },
-        {
-          id: 'power',
-          name: '薰衣草磁环电源',
-          color: '#9B7EDE',
-          stripe: '#D7C9F7',
-          width: 13.5,
-          kind: 'power'
-        },
-        {
-          id: 'paracord',
-          name: '亮橘伞绳快充',
-          color: '#FF7828',
-          stripe: '#FFB980',
-          width: 11.5,
-          kind: 'paracord'
-        }
-      ];
+      let toastTimer = null;
 
       function initAudio() {
         if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
           const AC = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AC();
         }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       }
 
       function playSound(type, pitchIdx = 0) {
@@ -403,24 +370,28 @@
         const gain = audioCtx.createGain();
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-
-        if (type === 'pull') {
-          const base = 360 + pitchIdx * 55;
+        if (type === 'plug') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'pull') {
+          const base = 370 + pitchIdx * 55;
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(base, now);
-          osc.frequency.exponentialRampToValueAtTime(base * 1.65, now + 0.16);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.7, now + 0.16);
           gain.gain.setValueAtTime(0.16, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.start(now);
-          osc.stop(now + 0.23);
-        } else if (type === 'blocked') {
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'locked') {
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(140, now);
-          osc.frequency.exponentialRampToValueAtTime(85, now + 0.12);
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.1);
           gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.13);
         } else if (type === 'win') {
           [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
             const o = audioCtx.createOscillator();
@@ -429,152 +400,376 @@
             o.frequency.setValueAtTime(freq, now + i * 0.08);
             g.gain.setValueAtTime(0.14, now + i * 0.08);
             g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-            o.connect(g);
-            g.connect(audioCtx.destination);
-            o.start(now + i * 0.08);
-            o.stop(now + i * 0.08 + 0.36);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.36);
           });
         }
       }
 
-      let toastTimer = null;
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
       }
 
-      // Catmull-Rom spline sampling
-      function sampleCatmullRom(pts, samplesPerSeg = 22) {
-        const out = [];
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[Math.max(0, i - 1)];
-          const p1 = pts[i];
-          const p2 = pts[i + 1];
-          const p3 = pts[Math.min(pts.length - 1, i + 2)];
-          for (let j = 0; j < samplesPerSeg; j++) {
-            const t = j / samplesPerSeg;
-            const t2 = t * t;
-            const t3 = t2 * t;
-            const x = 0.5 * (
-              (2 * p1.x) +
-              (-p0.x + p2.x) * t +
-              (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-              (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
-            );
-            const y = 0.5 * (
-              (2 * p1.y) +
-              (-p0.y + p2.y) * t +
-              (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-              (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
-            );
-            out.push({ x, y });
+      // Topological chord crossing check on circular socket ring
+      function chordsCross(a1, a2, b1, b2, totalSockets) {
+        const u1 = Math.min(a1, a2), u2 = Math.max(a1, a2);
+        const v1 = Math.min(b1, b2), v2 = Math.max(b1, b2);
+        if (u1 === v1 || u1 === v2 || u2 === v1 || u2 === v2) return false;
+        const v1In = v1 > u1 && v1 < u2;
+        const v2In = v2 > u1 && v2 < u2;
+        return v1In !== v2In;
+      }
+
+      function countChordCrossings(list, totalSockets) {
+        let total = 0;
+        const perCable = new Array(list.length).fill(0);
+        for (let i = 0; i < list.length; i++) {
+          for (let j = i + 1; j < list.length; j++) {
+            if (chordsCross(list[i].sockA, list[i].sockB, list[j].sockA, list[j].sockB, totalSockets)) {
+              total++;
+              perCable[i]++;
+              perCable[j]++;
+            }
           }
         }
-        out.push({ ...pts[pts.length - 1] });
-        return out;
+        return { total, perCable };
       }
 
-      function generateTangledNest(existingSpecs = CABLE_SPECS) {
+      function buildSockets() {
+        const count = 14;
         const cx = W * 0.5;
         const cy = H * 0.5;
-        const minDim = Math.min(W, H);
-        const outerR = minDim * 0.40;
-        const innerR = minDim * (0.17 + Math.min(level - 1, 4) * 0.015);
+        const R = Math.min(W, H) * 0.40;
+        sockets = [];
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.5 + (i / count) * Math.PI * 2;
+          sockets.push({
+            idx: i,
+            x: cx + Math.cos(ang) * R,
+            y: cy + Math.sin(ang) * R,
+            ang
+          });
+        }
+      }
 
-        // Shuffle z-orders so each level/shuffle feels fresh, while keeping paracord or top random
-        const zOrder = existingSpecs.map((_, idx) => idx);
-        for (let i = zOrder.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [zOrder[i], zOrder[j]] = [zOrder[j], zOrder[i]];
+      function initRopeNodes(sockA, sockB, zBias) {
+        const pA = sockets[sockA];
+        const pB = sockets[sockB];
+        const cx = W * 0.5 + (Math.random() - 0.5) * 26;
+        const cy = H * 0.5 + (Math.random() - 0.5) * 26;
+        const nodes = [];
+        for (let i = 0; i < NODE_COUNT; i++) {
+          const t = i / (NODE_COUNT - 1);
+          // Slight arc through central cluster so cables naturally weave
+          const midPull = Math.sin(t * Math.PI) * 0.35;
+          const x = pA.x * (1 - t) + pB.x * t + (cx - (pA.x + pB.x) * 0.5) * midPull;
+          const y = pA.y * (1 - t) + pB.y * t + (cy - (pA.y + pB.y) * 0.5) * midPull;
+          nodes.push({ x, y, ox: x, oy: y });
+        }
+        return nodes;
+      }
+
+      function startLevel(lvl) {
+        level = lvl;
+        buildSockets();
+        const totalSockets = sockets.length; // 14
+        const lockedCount = lvl === 1 ? 1 : (lvl === 2 ? 2 : 3);
+        const scrambleSteps = lvl === 1 ? 7 : (lvl === 2 ? 10 : Math.min(18, 10 + (lvl - 2) * 2));
+        const minCrossings = lvl === 1 ? 11 : (lvl === 2 ? 13 : 14);
+        movesLeft = lvl === 1 ? 12 : scrambleSteps + 4;
+        movesUsed = 0;
+        scissorsMode = false;
+        hintMove = null;
+        selectedEnd = null;
+        dragState = null;
+        toolScissors.classList.remove('active');
+        scissorsTag.textContent = '广告 · 剪断1根线';
+        winOverlay.classList.remove('show');
+        loseOverlay.classList.remove('show');
+
+        // 100% Solvable Reverse-Scramble Generator
+        let bestPairs = null;
+        let bestScore = -1;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          // Start non-crossing: 6 adjacent chords + 2 empty sockets (12, 13)
+          const rot = Math.floor(Math.random() * totalSockets);
+          const pairs = CABLE_SPECS.map((spec, idx) => ({
+            sockA: (idx * 2 + rot) % totalSockets,
+            sockB: (idx * 2 + 1 + rot) % totalSockets,
+            lockA: idx < lockedCount, // Reserve locked ends so scramble NEVER moves them
+            lockB: false
+          }));
+          const occ = new Set();
+          pairs.forEach(p => { occ.add(p.sockA); occ.add(p.sockB); });
+          const empties = [];
+          for (let s = 0; s < totalSockets; s++) if (!occ.has(s)) empties.push(s);
+
+          // Scramble by moving unlocked ends into empty sockets, favoring higher crossings
+          let lastMovedCable = -1;
+          for (let step = 0; step < scrambleSteps + 4; step++) {
+            const candidates = [];
+            for (let ci = 0; ci < pairs.length; ci++) {
+              if (ci === lastMovedCable && step < scrambleSteps) continue;
+              for (const endKey of ['sockA', 'sockB']) {
+                if (endKey === 'sockA' && pairs[ci].lockA) continue;
+                if (endKey === 'sockB' && pairs[ci].lockB) continue;
+                for (let ei = 0; ei < empties.length; ei++) {
+                  const target = empties[ei];
+                  const prev = pairs[ci][endKey];
+                  pairs[ci][endKey] = target;
+                  const stats = countChordCrossings(pairs, totalSockets);
+                  const minPerCable = Math.min(...stats.perCable);
+                  const score = stats.total * 10 + minPerCable * 25 + Math.random() * 6;
+                  candidates.push({ ci, endKey, ei, prev, target, score, stats });
+                  pairs[ci][endKey] = prev;
+                }
+              }
+            }
+            candidates.sort((a, b) => b.score - a.score);
+            const pick = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
+            if (!pick) break;
+            pairs[pick.ci][pick.endKey] = pick.target;
+            empties[pick.ei] = pick.prev;
+            lastMovedCable = pick.ci;
+          }
+
+          const finalStats = countChordCrossings(pairs, totalSockets);
+          const freeCables = finalStats.perCable.filter(x => x === 0).length;
+          const score = finalStats.total - freeCables * 50;
+          if (score > bestScore) {
+            bestScore = score;
+            bestPairs = pairs;
+          }
+          if (finalStats.total >= minCrossings && freeCables === 0) {
+            bestPairs = pairs;
+            break;
+          }
         }
 
-        const count = existingSpecs.length;
-        const baseAngleOffset = Math.random() * Math.PI * 2;
-
-        return existingSpecs.map((spec, idx) => {
-          const a1 = baseAngleOffset + (idx / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-          // Exit angle roughly across the central rat's nest (120deg - 230deg away)
-          const a2 = a1 + Math.PI * (0.75 + Math.random() * 0.55);
-
-          const start = {
-            x: cx + Math.cos(a1) * outerR,
-            y: cy + Math.sin(a1) * outerR
-          };
-          const end = {
-            x: cx + Math.cos(a2) * outerR,
-            y: cy + Math.sin(a2) * outerR
-          };
-
-          // 3 or 4 interior knot control points that weave through the center nest
-          const midA1 = a1 + (Math.random() > 0.5 ? 0.9 : -0.9);
-          const midA2 = a2 + (Math.random() > 0.5 ? 1.1 : -1.1);
-          const p1 = {
-            x: cx + Math.cos(midA1) * innerR * (0.65 + Math.random() * 0.5),
-            y: cy + Math.sin(midA1) * innerR * (0.65 + Math.random() * 0.5)
-          };
-          const centerTwist = {
-            x: cx + (Math.random() - 0.5) * innerR * 0.9,
-            y: cy + (Math.random() - 0.5) * innerR * 0.9
-          };
-          const p2 = {
-            x: cx + Math.cos(midA2) * innerR * (0.65 + Math.random() * 0.5),
-            y: cy + Math.sin(midA2) * innerR * (0.65 + Math.random() * 0.5)
-          };
-
-          const ctrl = [start, p1, centerTwist, p2, end];
-          const points = sampleCatmullRom(ctrl, 26);
-
+        cables = CABLE_SPECS.map((spec, idx) => {
+          const p = bestPairs[idx];
+          const zBias = (idx % 2 === 0 ? 1 : -1) * (idx * 0.12);
           return {
             ...spec,
-            z: zOrder[idx],
-            ctrl,
-            points,
+            sockA: p.sockA,
+            sockB: p.sockB,
+            lockA: p.lockA,
+            lockB: p.lockB,
+            zBias,
+            nodes: initRopeNodes(p.sockA, p.sockB, zBias),
             state: 'idle', // 'idle' | 'pulling' | 'done'
             pullProgress: 0,
             shudder: 0
           };
         });
+
+        // Pre-warm Verlet physics 35 steps so the initial rat's nest is settled & organic
+        for (let i = 0; i < 35; i++) stepPhysics();
+        updateHUD();
       }
 
-      function findBlockers(target) {
-        const blockers = [];
-        const active = cables.filter(c => c.state === 'idle' && c.id !== target.id && c.z > target.z);
-        for (const other of active) {
-          const threshold = (target.width + other.width) * 0.54;
-          const thSq = threshold * threshold;
-          let hitPt = null;
-          // Skip extreme 6 endpoints so touching near edge ports doesn't false-block
-          for (let i = 6; i < target.points.length - 6; i += 2) {
-            const p = target.points[i];
-            for (let j = 6; j < other.points.length - 6; j += 2) {
-              const q = other.points[j];
-              const dx = p.x - q.x;
-              const dy = p.y - q.y;
-              if (dx * dx + dy * dy < thSq) {
-                hitPt = { x: (p.x + q.x) * 0.5, y: (p.y + q.y) * 0.5 };
-                break;
+      function getActiveCables() {
+        return cables.filter(c => c.state === 'idle');
+      }
+
+      function getEmptySockets() {
+        const occ = new Set();
+        for (const c of cables) {
+          if (c.state !== 'done') {
+            occ.add(c.sockA);
+            occ.add(c.sockB);
+          }
+        }
+        const out = [];
+        for (let i = 0; i < sockets.length; i++) if (!occ.has(i)) out.push(i);
+        return out;
+      }
+
+      function stepPhysics() {
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const active = getActiveCables();
+        const stats = countChordCrossings(active, sockets.length);
+
+        for (let idx = 0; idx < cables.length; idx++) {
+          const c = cables[idx];
+          if (c.state !== 'idle') continue;
+
+          const activeIdx = active.indexOf(c);
+          const myCross = activeIdx >= 0 ? stats.perCable[activeIdx] : 0;
+          // Tangled cables hug closer to the center nest; untangled ones relax straight
+          const centerPull = myCross > 0 ? 0.018 : 0.0;
+
+          const pA = (dragState && dragState.cable === c && dragState.endKey === 'sockA')
+            ? { x: dragState.x, y: dragState.y } : sockets[c.sockA];
+          const pB = (dragState && dragState.cable === c && dragState.endKey === 'sockB')
+            ? { x: dragState.x, y: dragState.y } : sockets[c.sockB];
+
+          const chordDist = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+          const slack = myCross > 0 ? 1.14 : 1.03;
+          const restLen = Math.max(4, (chordDist * slack) / (NODE_COUNT - 1));
+
+          // Verlet integration
+          for (let i = 1; i < NODE_COUNT - 1; i++) {
+            const n = c.nodes[i];
+            const vx = (n.x - n.ox) * 0.80;
+            const vy = (n.y - n.oy) * 0.80;
+            n.ox = n.x;
+            n.oy = n.y;
+            n.x += vx + (cx - n.x) * centerPull;
+            n.y += vy + (cy - n.y) * centerPull;
+          }
+
+          // Distance constraints
+          for (let iter = 0; iter < 8; iter++) {
+            c.nodes[0].x = pA.x; c.nodes[0].y = pA.y;
+            c.nodes[NODE_COUNT - 1].x = pB.x; c.nodes[NODE_COUNT - 1].y = pB.y;
+            for (let i = 0; i < NODE_COUNT - 1; i++) {
+              const a = c.nodes[i];
+              const b = c.nodes[i + 1];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const d = Math.hypot(dx, dy) || 0.001;
+              const diff = (d - restLen) / d;
+              if (i === 0) {
+                b.x -= dx * diff; b.y -= dy * diff;
+              } else if (i + 1 === NODE_COUNT - 1) {
+                a.x += dx * diff; a.y += dy * diff;
+              } else {
+                a.x += dx * diff * 0.5; a.y += dy * diff * 0.5;
+                b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5;
               }
             }
-            if (hitPt) break;
           }
-          if (hitPt) blockers.push({ cable: other, pt: hitPt });
+
+          // Gentle smoothing to avoid sharp kinks
+          for (let i = 1; i < NODE_COUNT - 1; i++) {
+            const prev = c.nodes[i - 1];
+            const curr = c.nodes[i];
+            const next = c.nodes[i + 1];
+            curr.x = curr.x * 0.90 + (prev.x + next.x) * 0.05;
+            curr.y = curr.y * 0.90 + (prev.y + next.y) * 0.05;
+          }
         }
-        return blockers;
       }
 
-      function getFreeCables() {
-        return cables
-          .filter(c => c.state === 'idle' && findBlockers(c).length === 0)
-          .sort((a, b) => b.z - a.z);
+      // Segment-Segment Intersection for Pass-3 Per-Crossing Over/Under Rendering
+      function segmentsIntersect(p1, p2, p3, p4) {
+        const d1x = p2.x - p1.x, d1y = p2.y - p1.y;
+        const d2x = p4.x - p3.x, d2y = p4.y - p3.y;
+        const denom = d1x * d2y - d1y * d2x;
+        if (Math.abs(denom) < 1e-5) return null;
+        const s = ((p3.x - p1.x) * d2y - (p3.y - p1.y) * d2x) / denom;
+        const t = ((p3.x - p1.x) * d1y - (p3.y - p1.y) * d1x) / denom;
+        if (s > 0.02 && s < 0.98 && t > 0.02 && t < 0.98) {
+          return { x: p1.x + s * d1x, y: p1.y + s * d1y, s, t };
+        }
+        return null;
+      }
+
+      function zAt(cable, t) {
+        return Math.sin(t * Math.PI * cable.freq + cable.phase) + cable.zBias * 0.25;
+      }
+
+      function computeGeometricCrossings(active) {
+        const hits = [];
+        for (let a = 0; a < active.length; a++) {
+          const cA = active[a];
+          for (let b = a + 1; b < active.length; b++) {
+            const cB = active[b];
+            for (let i = 1; i < NODE_COUNT - 2; i++) {
+              for (let j = 1; j < NODE_COUNT - 2; j++) {
+                const inter = segmentsIntersect(cA.nodes[i], cA.nodes[i + 1], cB.nodes[j], cB.nodes[j + 1]);
+                if (inter) {
+                  const tA = (i + inter.s) / (NODE_COUNT - 1);
+                  const tB = (j + inter.t) / (NODE_COUNT - 1);
+                  const overA = zAt(cA, tA) >= zAt(cB, tB);
+                  hits.push({
+                    x: inter.x,
+                    y: inter.y,
+                    overCable: overA ? cA : cB,
+                    overIdx: overA ? i : j,
+                    underCable: overA ? cB : cA
+                  });
+                }
+              }
+            }
+          }
+        }
+        return hits;
+      }
+
+      function checkAutoExtractions() {
+        const active = getActiveCables();
+        if (active.length === 0) return;
+        const stats = countChordCrossings(active, sockets.length);
+        let extractedAny = false;
+        for (let i = 0; i < active.length; i++) {
+          if (stats.perCable[i] === 0 && (!dragState || dragState.cable !== active[i])) {
+            active[i].state = 'pulling';
+            active[i].pullProgress = 0;
+            extractedAny = true;
+            const doneCount = cables.filter(c => c.state !== 'idle').length;
+            playSound('pull', doneCount);
+            navigator.vibrate?.([15, 18, 15]);
+            showToast(`✨ 「${active[i].name}」已彻底解开，丝滑抽出！`);
+          }
+        }
+        if (extractedAny) {
+          updateHUD();
+        } else if (movesLeft <= 0 && !dragState && getActiveCables().length > 0) {
+          setTimeout(() => {
+            if (movesLeft <= 0 && getActiveCables().length > 0) {
+              loseOverlay.classList.add('show');
+            }
+          }, 220);
+        }
+      }
+
+      function findBestHintMove() {
+        const active = getActiveCables();
+        const empties = getEmptySockets();
+        if (active.length === 0 || empties.length === 0) return null;
+        const baseStats = countChordCrossings(active, sockets.length);
+        let best = null;
+        let bestGain = -999;
+
+        for (const c of active) {
+          for (const endKey of ['sockA', 'sockB']) {
+            if (endKey === 'sockA' && c.lockA) continue;
+            if (endKey === 'sockB' && c.lockB) continue;
+            const orig = c[endKey];
+            for (const target of empties) {
+              c[endKey] = target;
+              const nextStats = countChordCrossings(active, sockets.length);
+              const freedNow = nextStats.perCable.filter(x => x === 0).length;
+              const gain = (baseStats.total - nextStats.total) + freedNow * 8;
+              if (gain > bestGain) {
+                bestGain = gain;
+                best = { cableId: c.id, endKey, fromIdx: orig, toIdx: target, gain };
+              }
+            }
+            c[endKey] = orig;
+          }
+        }
+        return best;
       }
 
       function updateHUD() {
+        const active = getActiveCables();
+        const stats = countChordCrossings(active, sockets.length);
         const remain = cables.filter(c => c.state !== 'done').length;
+        const lockedNum = active.reduce((acc, c) => acc + (c.lockA ? 1 : 0) + (c.lockB ? 1 : 0), 0);
+
         levelBadge.textContent = `第 ${level} 团乱麻`;
-        remainPill.textContent = `剩余 ${remain} / ${cables.length} 根`;
-        movesText.textContent = `步数 ${moves}`;
+        crossPill.textContent = `交叉 ${stats.total} 处`;
+        movesPill.textContent = `步数 ${movesLeft}`;
+        movesPill.classList.toggle('warn', movesLeft <= 3);
+        remainText.textContent = `剩余 ${remain} / ${cables.length} 根 · 拖拽插头到空孔解结`;
+        lockInfo.textContent = `🔒 ${lockedNum} 端固定`;
 
         legendStrip.innerHTML = '';
         for (const c of cables) {
@@ -600,370 +795,339 @@
         }
       }
 
-      function extractCable(cable, forced = false) {
-        cable.state = 'pulling';
-        cable.pullProgress = 0;
-        moves++;
-        hintCableId = null;
-        const doneCount = cables.filter(c => c.state !== 'idle').length;
-        playSound('pull', doneCount);
-        navigator.vibrate?.([15, 18, 15]);
-        showToast(forced ? `✂️ 强行剪抽：${cable.name}` : `✨ 抽出 ${cable.name}！`);
-        updateHUD();
-      }
-
-      function tryPickCable(x, y) {
-        // Test from top-most z to bottom-most z
-        const candidates = cables
-          .filter(c => c.state === 'idle')
-          .sort((a, b) => b.z - a.z);
-
-        let picked = null;
-        let bestDist = Infinity;
-        for (const c of candidates) {
-          const hitR = Math.max(20, c.width * 1.55);
-          for (let i = 0; i < c.points.length; i++) {
-            const p = c.points[i];
-            const d = Math.hypot(p.x - x, p.y - y);
-            if (d <= hitR && d < bestDist) {
-              bestDist = d;
-              picked = c;
-            }
-          }
-          if (picked) break; // top-most hit wins
-        }
-
-        if (!picked) return;
-
-        if (scissorsMode) {
-          scissorsMode = false;
-          toolScissors.classList.remove('active');
-          scissorsTag.textContent = '广告解锁 · 强抽1根';
-          extractCable(picked, true);
-          return;
-        }
-
-        const blockers = findBlockers(picked);
-        if (blockers.length === 0) {
-          extractCable(picked, false);
-        } else {
-          picked.shudder = 1.0;
-          blockedFlash = {
-            x: blockers[0].pt.x,
-            y: blockers[0].pt.y,
-            t: 1.0,
-            cableId: picked.id
-          };
-          playSound('blocked');
-          navigator.vibrate?.(35);
-          showToast(`被上方的「${blockers[0].cable.name}」压住了！`);
-        }
-      }
-
-      // Drawing Helpers for 6 iconic tactile cables
-      function strokePolyline(pts, width, color, lineCap = 'round') {
+      // Drawing Helpers
+      function strokeNodes(pts, width, color) {
         if (pts.length < 2) return;
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.lineWidth = width;
-        ctx.lineCap = lineCap;
+        ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = color;
         ctx.stroke();
       }
 
-      function drawCoiledCable(pts, width, color, stripe) {
-        // Draw core shadow + sinusoidal/helical spring loops along the path
-        strokePolyline(pts, width * 0.45, '#d19822');
-        for (let i = 1; i < pts.length - 1; i += 2) {
-          const prev = pts[i - 1];
-          const curr = pts[i];
-          const dx = curr.x - prev.x;
-          const dy = curr.y - prev.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const nx = -dy / len;
-          const ny = dx / len;
-          const r = width * 0.68;
-
-          ctx.beginPath();
-          ctx.moveTo(curr.x - nx * r, curr.y - ny * r);
-          ctx.lineTo(curr.x + nx * r, curr.y + ny * r);
-          ctx.lineWidth = 4.2;
-          ctx.lineCap = 'round';
-          ctx.strokeStyle = i % 4 === 1 ? color : stripe;
-          ctx.stroke();
+      function drawCableBody(cable, pts) {
+        if (cable.kind === 'coiled') {
+          strokeNodes(pts, cable.width * 0.45, '#d19822');
+          for (let i = 1; i < pts.length - 1; i++) {
+            const p0 = pts[i - 1], p1 = pts[i];
+            const dx = p1.x - p0.x, dy = p1.y - p0.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const r = cable.width * 0.65;
+            ctx.beginPath();
+            ctx.moveTo(p1.x - nx * r, p1.y - ny * r);
+            ctx.lineTo(p1.x + nx * r, p1.y + ny * r);
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = i % 2 === 0 ? cable.color : cable.stripe;
+            ctx.stroke();
+          }
+          const mid = pts[Math.floor(pts.length * 0.5)];
+          const midN = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.5) + 1)];
+          if (mid && midN) {
+            ctx.save();
+            ctx.translate(mid.x, mid.y);
+            ctx.rotate(Math.atan2(midN.y - mid.y, midN.x - mid.x));
+            ctx.fillStyle = '#c8ced6';
+            ctx.strokeStyle = '#6f7782';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(-12, -6.5, 24, 13, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+          strokeNodes(pts, cable.width, cable.color);
+          if (cable.kind === 'mouse' || cable.kind === 'typec' || cable.kind === 'paracord') {
+            ctx.save();
+            ctx.setLineDash([4, 5]);
+            strokeNodes(pts, cable.width * 0.45, cable.stripe);
+            ctx.restore();
+          } else if (cable.kind === 'power') {
+            strokeNodes(pts, cable.width * 0.28, cable.stripe);
+            if (pts.length > 18) {
+              [0.32, 0.7].forEach(frac => {
+                const idx = Math.floor(pts.length * frac);
+                const p = pts[idx];
+                const pn = pts[Math.min(pts.length - 1, idx + 1)];
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(Math.atan2(pn.y - p.y, pn.x - p.x));
+                ctx.fillStyle = '#33303a';
+                ctx.beginPath();
+                ctx.roundRect(-8, -7, 16, 14, 3.5);
+                ctx.fill();
+                ctx.restore();
+              });
+            }
+          }
+          ctx.save();
+          ctx.translate(-0.8, -1.5);
+          strokeNodes(pts, cable.width * 0.22, 'rgba(255,255,255,0.38)');
+          ctx.restore();
         }
-        // Silver Aviator Coupler near the middle
-        const mid = pts[Math.floor(pts.length * 0.5)];
-        const midNext = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.5) + 2)];
-        const ang = Math.atan2(midNext.y - mid.y, midNext.x - mid.x);
-        ctx.save();
-        ctx.translate(mid.x, mid.y);
-        ctx.rotate(ang);
-        ctx.fillStyle = '#c8ced6';
-        ctx.strokeStyle = '#6f7782';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(-14, -7, 28, 14, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#8b939e';
-        ctx.fillRect(-3, -7, 6, 14);
-        ctx.restore();
       }
 
-      function drawEndpoints(cable, pts) {
-        if (pts.length < 4) return;
-        const pStart = pts[0];
-        const pStartNext = pts[Math.min(3, pts.length - 1)];
-        const angStart = Math.atan2(pStartNext.y - pStart.y, pStartNext.x - pStart.x);
-
-        const pEnd = pts[pts.length - 1];
-        const pEndPrev = pts[Math.max(0, pts.length - 4)];
-        const angEnd = Math.atan2(pEnd.y - pEndPrev.y, pEnd.x - pEndPrev.x);
-
-        // Start peripheral / plug
+      function drawPlugAt(cable, pt, ang, isStart, isLocked, isDragging, isSelected) {
         ctx.save();
-        ctx.translate(pStart.x, pStart.y);
-        ctx.rotate(angStart);
-        if (cable.kind === 'mouse') {
-          // Coral-red & cream ergonomic mouse body
+        ctx.translate(pt.x, pt.y);
+        if (isDragging) ctx.scale(1.18, 1.18);
+
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ff6b35';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.shadowColor = isDragging ? 'rgba(0,0,0,0.42)' : 'rgba(0,0,0,0.25)';
+        ctx.shadowBlur = isDragging ? 12 : 6;
+        ctx.shadowOffsetY = isDragging ? 7 : 3;
+
+        if (isStart && cable.kind === 'mouse') {
           ctx.fillStyle = '#E94F37';
           ctx.strokeStyle = '#9c2b1a';
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.ellipse(-14, 0, 18, 12, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 14, 10, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#fff5eb';
-          ctx.fillRect(-20, -2.5, 9, 5);
-        } else if (cable.kind === 'earbuds') {
-          // Gold 3.5mm 3-ring jack
-          ctx.fillStyle = '#f5f7fa';
-          ctx.strokeStyle = '#b4c0cc';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.roundRect(-10, -4.5, 14, 9, 3);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#e5b84b';
-          ctx.fillRect(-22, -2, 12, 4);
-        } else if (cable.kind === 'power') {
-          // Rounded lightning-embossed 2-prong plug
+          ctx.fillRect(-4, -2, 7, 4);
+        } else if (isStart && cable.kind === 'power') {
           ctx.fillStyle = '#8b6cd4';
           ctx.strokeStyle = '#5c41a3';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.roundRect(-16, -9, 20, 18, 6);
+          ctx.roundRect(-10, -8, 20, 16, 5);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#d8dce3';
-          ctx.fillRect(-25, -5, 9, 2.8);
-          ctx.fillRect(-25, 2.2, 9, 2.8);
-        } else {
-          // Brushed aluminum USB/Type-C head
-          ctx.fillStyle = '#d8dee6';
-          ctx.strokeStyle = '#6c7682';
+        } else if (!isStart && cable.kind === 'earbuds') {
+          ctx.fillStyle = '#56B4E9';
+          ctx.strokeStyle = '#2c7fb3';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.roundRect(-12, -5.5, 15, 11, 3);
+          ctx.arc(0, -5, 5.5, 0, Math.PI * 2);
+          ctx.arc(2, 5, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = cable.kind === 'paracord' ? '#3d444d' : '#dfe5ec';
+          ctx.strokeStyle = cable.color;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(-10, -6, 20, 12, 4);
           ctx.fill();
           ctx.stroke();
           if (cable.kind === 'typec') {
             ctx.fillStyle = '#25e67a';
             ctx.beginPath();
-            ctx.arc(-5, 0, 2.2, 0, Math.PI * 2);
+            ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
             ctx.fill();
           }
         }
         ctx.restore();
 
-        // End plug / earbud
-        ctx.save();
-        ctx.translate(pEnd.x, pEnd.y);
-        ctx.rotate(angEnd);
-        if (cable.kind === 'earbuds') {
-          // Dual earbud shells
-          ctx.fillStyle = '#56B4E9';
-          ctx.strokeStyle = '#2c7fb3';
-          ctx.lineWidth = 1.4;
+        if (isLocked) {
+          ctx.fillStyle = '#2b241d';
           ctx.beginPath();
-          ctx.arc(8, -6, 6, 0, Math.PI * 2);
-          ctx.arc(10, 6, 6, 0, Math.PI * 2);
+          ctx.arc(10, -10, 8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(11, -6, 2.5, 0, Math.PI * 2);
-          ctx.arc(13, 6, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Metal USB/Type-C tip
-          ctx.fillStyle = cable.kind === 'paracord' ? '#3d444d' : '#cfd6de';
-          ctx.strokeStyle = '#59616b';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.roundRect(-3, -5, 14, 10, 2.5);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#e5ebf2';
-          ctx.fillRect(11, -3, 7, 6);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔒', 10, -9.5);
         }
-        ctx.restore();
-
-        // Extra inline details: power cable 2 ferrite chokes
-        if (cable.kind === 'power' && pts.length > 30) {
-          [0.32, 0.7].forEach(frac => {
-            const idx = Math.floor(pts.length * frac);
-            const p = pts[idx];
-            const pn = pts[Math.min(pts.length - 1, idx + 2)];
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(Math.atan2(pn.y - p.y, pn.x - p.x));
-            ctx.fillStyle = '#33303a';
-            ctx.beginPath();
-            ctx.roundRect(-9, -8, 18, 16, 4);
-            ctx.fill();
-            ctx.restore();
-          });
-        }
-      }
-
-      function drawCable(cable, time) {
-        if (cable.state === 'done') return;
-
-        let pts = cable.points;
-        let alpha = 1;
-        if (cable.state === 'pulling') {
-          // Snake-reeling extraction along its own curve
-          const ease = 1 - Math.pow(1 - cable.pullProgress, 2.2);
-          const cutIdx = Math.min(pts.length - 2, Math.floor(ease * (pts.length - 2)));
-          pts = pts.slice(cutIdx);
-          alpha = Math.max(0, 1 - Math.max(0, cable.pullProgress - 0.55) * 2.2);
-        }
-
-        ctx.save();
-        ctx.globalAlpha = alpha;
-
-        if (cable.shudder > 0.01) {
-          const sx = Math.sin(time * 0.07) * cable.shudder * 5;
-          const sy = Math.cos(time * 0.09) * cable.shudder * 3;
-          ctx.translate(sx, sy);
-        }
-
-        // Hint glow if active
-        if (hintCableId === cable.id) {
-          const pulse = 0.5 + 0.5 * Math.sin(time * 0.01);
-          ctx.save();
-          ctx.shadowColor = '#2ec4b6';
-          ctx.shadowBlur = 14 + pulse * 10;
-          strokePolyline(pts, cable.width + 6, 'rgba(46, 196, 182, 0.45)');
-          ctx.restore();
-        }
-
-        // 3D Drop Shadow onto desk mat & lower cables
-        ctx.save();
-        ctx.shadowColor = 'rgba(38, 25, 14, 0.34)';
-        ctx.shadowBlur = 9;
-        ctx.shadowOffsetX = 3;
-        ctx.shadowOffsetY = 6;
-        strokePolyline(pts, cable.width, cable.color);
-        ctx.restore();
-
-        // Tactile surface texture
-        if (cable.kind === 'coiled') {
-          drawCoiledCable(pts, cable.width, cable.color, cable.stripe);
-        } else {
-          // Base body
-          strokePolyline(pts, cable.width, cable.color);
-          // Braided / paracord dashed texture
-          if (cable.kind === 'mouse' || cable.kind === 'typec' || cable.kind === 'paracord') {
-            ctx.save();
-            ctx.setLineDash([5, 6]);
-            strokePolyline(pts, cable.width * 0.48, cable.stripe);
-            ctx.restore();
-          } else if (cable.kind === 'power') {
-            // Flat ribbon center groove
-            strokePolyline(pts, cable.width * 0.28, cable.stripe);
-          }
-          // Glossy top specular rim
-          ctx.save();
-          ctx.translate(-1, -1.8);
-          strokePolyline(pts, cable.width * 0.24, 'rgba(255,255,255,0.38)');
-          ctx.restore();
-        }
-
-        drawEndpoints(cable, pts);
         ctx.restore();
       }
 
       function render(time = 0) {
         ctx.clearRect(0, 0, W, H);
+        stepPhysics();
 
-        // Desk mat subtle stitched frame
+        // Desk mat stitched border
         ctx.save();
         ctx.strokeStyle = 'rgba(130, 108, 82, 0.18)';
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        ctx.roundRect(14, 10, W - 28, H - 20, 22);
+        ctx.roundRect(12, 8, W - 24, H - 16, 22);
         ctx.stroke();
         ctx.restore();
 
-        // Update animations
-        let anyDoneJustNow = false;
-        for (const c of cables) {
-          if (c.shudder > 0) {
-            c.shudder = Math.max(0, c.shudder - 0.06);
+        // Draw circular desk grommet sockets
+        const empties = new Set(getEmptySockets());
+        for (const s of sockets) {
+          const isEmpty = empties.has(s.idx);
+          const isHover = dragState && dragState.hoverSocketIdx === s.idx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, isHover ? 16 : 13, 0, Math.PI * 2);
+          ctx.fillStyle = isEmpty ? (isHover ? 'rgba(46, 196, 182, 0.28)' : 'rgba(60, 45, 30, 0.12)') : 'rgba(60, 45, 30, 0.2)';
+          ctx.fill();
+          ctx.lineWidth = isHover ? 2.5 : 1.5;
+          ctx.strokeStyle = isHover ? '#2ec4b6' : (isEmpty ? 'rgba(46, 196, 182, 0.65)' : 'rgba(60, 45, 30, 0.28)');
+          if (isEmpty && (dragState || selectedEnd)) {
+            ctx.setLineDash([3, 3]);
           }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Update pulling animations
+        let anyDoneNow = false;
+        for (const c of cables) {
+          if (c.shudder > 0) c.shudder = Math.max(0, c.shudder - 0.07);
           if (c.state === 'pulling') {
-            c.pullProgress += 0.045;
+            c.pullProgress += 0.05;
             if (c.pullProgress >= 1) {
               c.state = 'done';
-              anyDoneJustNow = true;
+              anyDoneNow = true;
             }
           }
         }
-        if (anyDoneJustNow) {
+        if (anyDoneNow) {
           updateHUD();
           if (cables.every(c => c.state === 'done')) {
             playSound('win');
             spawnConfetti();
-            winStats.textContent = `仅用 ${moves} 步理顺这团乱麻，极度舒适！`;
-            setTimeout(() => winOverlay.classList.add('show'), 280);
+            winStats.textContent = `仅用 ${movesUsed} 步解开全部 ${cables.length} 根立体穿插乱麻，剩余 ${movesLeft} 步！`;
+            setTimeout(() => winOverlay.classList.add('show'), 260);
           }
         }
 
-        // Strict bottom-to-top Z draw order
-        const sorted = [...cables].sort((a, b) => a.z - b.z);
-        for (const c of sorted) {
-          drawCable(c, time);
-        }
+        const visibleCables = cables.filter(c => c.state !== 'done');
+        const activeCables = getActiveCables();
 
-        // Blocked intersection flash
-        if (blockedFlash && blockedFlash.t > 0) {
+        // PASS 1: Desk-mat Drop Shadows
+        for (const c of visibleCables) {
+          let pts = c.nodes;
+          let alpha = 1;
+          if (c.state === 'pulling') {
+            const cut = Math.min(pts.length - 2, Math.floor(c.pullProgress * (pts.length - 2)));
+            pts = pts.slice(cut);
+            alpha = Math.max(0, 1 - Math.max(0, c.pullProgress - 0.5) * 2);
+          }
           ctx.save();
-          ctx.strokeStyle = `rgba(255, 65, 40, ${blockedFlash.t})`;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(blockedFlash.x, blockedFlash.y, 12 + (1 - blockedFlash.t) * 16, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.globalAlpha = alpha;
+          ctx.shadowColor = 'rgba(38, 25, 14, 0.30)';
+          ctx.shadowBlur = 9;
+          ctx.shadowOffsetX = 3;
+          ctx.shadowOffsetY = 6;
+          strokeNodes(pts, c.width, c.color);
           ctx.restore();
-          blockedFlash.t -= 0.045;
         }
 
-        // Confetti particles
+        // PASS 2: Full Tactile Cable Bodies
+        for (const c of visibleCables) {
+          let pts = c.nodes;
+          let alpha = 1;
+          if (c.state === 'pulling') {
+            const cut = Math.min(pts.length - 2, Math.floor(c.pullProgress * (pts.length - 2)));
+            pts = pts.slice(cut);
+            alpha = Math.max(0, 1 - Math.max(0, c.pullProgress - 0.5) * 2);
+          }
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (c.shudder > 0.01) {
+            ctx.translate(Math.sin(time * 0.08) * c.shudder * 4, Math.cos(time * 0.09) * c.shudder * 3);
+          }
+          if (c.state === 'pulling') {
+            ctx.shadowColor = '#2ec4b6';
+            ctx.shadowBlur = 14;
+          }
+          drawCableBody(c, pts);
+          ctx.restore();
+        }
+
+        // PASS 3: TRUE Per-Crossing Over/Under Cast Shadow & Local Redraw
+        const crossings = computeGeometricCrossings(activeCables);
+        for (const hit of crossings) {
+          const c = hit.overCable;
+          const sIdx = Math.max(0, hit.overIdx - 2);
+          const eIdx = Math.min(NODE_COUNT, hit.overIdx + 4);
+          const subPts = c.nodes.slice(sIdx, eIdx);
+          if (subPts.length < 2) continue;
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(18, 10, 4, 0.58)';
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetX = 1.5;
+          ctx.shadowOffsetY = 3.5;
+          drawCableBody(c, subPts);
+          ctx.restore();
+
+          // Live red crossing indicator if this crossing involves the currently dragged cable
+          if (dragState && (hit.overCable === dragState.cable || hit.underCable === dragState.cable)) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 65, 45, 0.85)';
+            ctx.beginPath();
+            ctx.arc(hit.x, hit.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Draw Plugs & Peripherals on top
+        for (const c of activeCables) {
+          const pA = c.nodes[0];
+          const pAN = c.nodes[2];
+          const angA = Math.atan2(pAN.y - pA.y, pAN.x - pA.x);
+
+          const pB = c.nodes[NODE_COUNT - 1];
+          const pBN = c.nodes[NODE_COUNT - 3];
+          const angB = Math.atan2(pB.y - pBN.y, pB.x - pBN.x);
+
+          drawPlugAt(
+            c, pA, angA, true, c.lockA,
+            dragState && dragState.cable === c && dragState.endKey === 'sockA',
+            selectedEnd && selectedEnd.cable === c && selectedEnd.endKey === 'sockA'
+          );
+          drawPlugAt(
+            c, pB, angB, false, c.lockB,
+            dragState && dragState.cable === c && dragState.endKey === 'sockB',
+            selectedEnd && selectedEnd.cable === c && selectedEnd.endKey === 'sockB'
+          );
+        }
+
+        // Hint Arrow overlay
+        if (hintMove && hintMove.timer > 0) {
+          hintMove.timer--;
+          const sFrom = sockets[hintMove.fromIdx];
+          const sTo = sockets[hintMove.toIdx];
+          if (sFrom && sTo) {
+            const pulse = 0.5 + 0.5 * Math.sin(time * 0.012);
+            ctx.save();
+            ctx.strokeStyle = `rgba(46, 196, 182, ${0.65 + pulse * 0.35})`;
+            ctx.lineWidth = 4;
+            ctx.setLineDash([8, 6]);
+            ctx.lineDashOffset = -time * 0.04;
+            ctx.beginPath();
+            ctx.moveTo(sFrom.x, sFrom.y);
+            ctx.lineTo(sTo.x, sTo.y);
+            ctx.stroke();
+            ctx.fillStyle = '#2ec4b6';
+            ctx.beginPath();
+            ctx.arc(sTo.x, sTo.y, 8 + pulse * 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          if (hintMove.timer === 0) hintMove = null;
+        }
+
+        // Confetti
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.22;
-          p.life -= 0.015;
-          if (p.life <= 0) {
-            particles.splice(i, 1);
-            continue;
-          }
+          p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.life -= 0.015;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
           ctx.save();
           ctx.globalAlpha = p.life;
           ctx.fillStyle = p.color;
@@ -971,13 +1135,146 @@
           ctx.restore();
         }
 
-        if (hintTimer > 0) {
-          hintTimer--;
-          if (hintTimer === 0) hintCableId = null;
-        }
-
         requestAnimationFrame(render);
       }
+
+      function movePlugToSocket(cable, endKey, targetSocketIdx) {
+        cable[endKey] = targetSocketIdx;
+        movesLeft = Math.max(0, movesLeft - 1);
+        movesUsed++;
+        hintMove = null;
+        selectedEnd = null;
+        playSound('plug');
+        navigator.vibrate?.(12);
+        updateHUD();
+        checkAutoExtractions();
+      }
+
+      // Pointer Interactions (Drag-and-Drop + Tap-to-Move + Scissors)
+      canvas.addEventListener('pointerdown', (e) => {
+        initAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        if (scissorsMode) {
+          let hitCable = null;
+          let bestD = 24;
+          for (const c of getActiveCables()) {
+            for (const n of c.nodes) {
+              const d = Math.hypot(n.x - x, n.y - y);
+              if (d < bestD) { bestD = d; hitCable = c; }
+            }
+          }
+          if (hitCable) {
+            scissorsMode = false;
+            toolScissors.classList.remove('active');
+            scissorsTag.textContent = '广告 · 剪断1根线';
+            hitCable.state = 'pulling';
+            hitCable.pullProgress = 0;
+            playSound('pull', 3);
+            showToast(`✂️ 强力剪断并抽出「${hitCable.name}」！`);
+            updateHUD();
+            checkAutoExtractions();
+          }
+          return;
+        }
+
+        // Check if tapping an empty socket while an end is selected
+        if (selectedEnd) {
+          for (const ei of getEmptySockets()) {
+            const s = sockets[ei];
+            if (Math.hypot(s.x - x, s.y - y) < 26) {
+              movePlugToSocket(selectedEnd.cable, selectedEnd.endKey, ei);
+              return;
+            }
+          }
+        }
+
+        // Check if grabbing a plug end
+        for (const c of getActiveCables()) {
+          for (const endKey of ['sockA', 'sockB']) {
+            const isLocked = endKey === 'sockA' ? c.lockA : c.lockB;
+            const s = sockets[c[endKey]];
+            if (Math.hypot(s.x - x, s.y - y) < 26) {
+              if (isLocked) {
+                c.shudder = 1;
+                playSound('locked');
+                navigator.vibrate?.(35);
+                showToast(`🔒 「${c.name}」这一端固定住了，请移动另一端！`);
+                return;
+              }
+              dragState = { cable: c, endKey, x, y, startX: x, startY: y, hoverSocketIdx: null };
+              selectedEnd = { cable: c, endKey };
+              return;
+            }
+          }
+        }
+        selectedEnd = null;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const rect = canvas.getBoundingClientRect();
+        dragState.x = e.clientX - rect.left;
+        dragState.y = e.clientY - rect.top;
+
+        let hover = null;
+        let best = 30;
+        for (const ei of getEmptySockets()) {
+          const s = sockets[ei];
+          const d = Math.hypot(s.x - dragState.x, s.y - dragState.y);
+          if (d < best) { best = d; hover = ei; }
+        }
+        dragState.hoverSocketIdx = hover;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragState) return;
+        const { cable, endKey, hoverSocketIdx } = dragState;
+        dragState = null;
+        if (hoverSocketIdx !== null) {
+          movePlugToSocket(cable, endKey, hoverSocketIdx);
+        }
+      });
+
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? '🔊' : '🔇';
+        showToast(soundOn ? '已开启音效' : '已静音');
+      });
+
+      restartBtn.addEventListener('click', () => { startLevel(level); showToast('已重置本关乱麻'); });
+      nextLevelBtn.addEventListener('click', () => startLevel(level + 1));
+      retryBtn.addEventListener('click', () => startLevel(level));
+      reviveBtn.addEventListener('click', () => {
+        movesLeft += 5;
+        loseOverlay.classList.remove('show');
+        updateHUD();
+        showToast('➕ 已复活续命 +5 步！');
+      });
+
+      toolScissors.addEventListener('click', () => {
+        scissorsMode = !scissorsMode;
+        toolScissors.classList.toggle('active', scissorsMode);
+        scissorsTag.textContent = scissorsMode ? '请点任意线剪断' : '广告 · 剪断1根线';
+        showToast(scissorsMode ? '✂️ 强力剪刀就绪：点击任意线直接剪除！' : '已取消剪刀');
+      });
+
+      toolHint.addEventListener('click', () => {
+        const best = findBestHintMove();
+        if (best) {
+          hintMove = { ...best, timer: 180 };
+          const c = cables.find(x => x.id === best.cableId);
+          showToast(`💡 试试把「${c.name}」插头移到闪烁空孔`);
+        }
+      });
+
+      toolAddMoves.addEventListener('click', () => {
+        movesLeft += 5;
+        updateHUD();
+        showToast('➕ 已增加 5 步！');
+      });
 
       function resizeCanvas() {
         const rect = canvas.parentElement.getBoundingClientRect();
@@ -989,91 +1286,40 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (cables.length === 0) {
           startLevel(1);
+        } else {
+          buildSockets();
         }
       }
-
-      function startLevel(lvl) {
-        level = lvl;
-        moves = 0;
-        scissorsMode = false;
-        hintCableId = null;
-        toolScissors.classList.remove('active');
-        scissorsTag.textContent = '广告解锁 · 强抽1根';
-        winOverlay.classList.remove('show');
-        cables = generateTangledNest(CABLE_SPECS);
-        updateHUD();
-      }
-
-      // Events
-      canvas.addEventListener('pointerdown', (e) => {
-        initAudio();
-        const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        tryPickCable(x, y);
-      });
-
-      soundBtn.addEventListener('click', () => {
-        soundOn = !soundOn;
-        soundBtn.textContent = soundOn ? '🔊' : '🔇';
-        showToast(soundOn ? '已开启音效' : '已静音');
-      });
-
-      restartBtn.addEventListener('click', () => {
-        startLevel(level);
-        showToast('已重置本局乱麻');
-      });
-
-      nextLevelBtn.addEventListener('click', () => {
-        startLevel(level + 1);
-      });
-
-      toolScissors.addEventListener('click', () => {
-        scissorsMode = !scissorsMode;
-        toolScissors.classList.toggle('active', scissorsMode);
-        scissorsTag.textContent = scissorsMode ? '请点击任意线强抽' : '广告解锁 · 强抽1根';
-        showToast(scissorsMode ? '✂️ 强力剪刀就绪：点任意线直接抽出！' : '已取消强力剪刀');
-      });
-
-      toolHint.addEventListener('click', () => {
-        const free = getFreeCables();
-        if (free.length > 0) {
-          hintCableId = free[0].id;
-          hintTimer = 150;
-          showToast(`💡 试试抽出「${free[0].name}」`);
-        }
-      });
-
-      toolShuffle.addEventListener('click', () => {
-        const remainingSpecs = cables.filter(c => c.state === 'idle');
-        if (remainingSpecs.length === 0) return;
-        const regenerated = generateTangledNest(remainingSpecs);
-        const done = cables.filter(c => c.state === 'done');
-        cables = [...done, ...regenerated];
-        hintCableId = null;
-        updateHUD();
-        showToast('🔄 已重新揉乱剩余线缆');
-      });
 
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
       requestAnimationFrame(render);
 
-      // Expose test hook for automated verification
       window.__untangleDebug = {
-        getState: () => ({
-          level,
-          moves,
-          total: cables.length,
-          remaining: cables.filter(c => c.state !== 'done').map(c => ({ id: c.id, name: c.name, z: c.z, state: c.state })),
-          freeIds: getFreeCables().map(c => c.id)
-        }),
-        clickCablePoint: (id) => {
-          const c = cables.find(x => x.id === id && x.state === 'idle');
-          if (!c) return false;
-          const pt = c.points[Math.floor(c.points.length * 0.5)];
-          tryPickCable(pt.x, pt.y);
-          return true;
+        getState: () => {
+          const active = getActiveCables();
+          const stats = countChordCrossings(active, sockets.length);
+          const geoCrossings = computeGeometricCrossings(active);
+          return {
+            level,
+            movesLeft,
+            movesUsed,
+            remainingCount: cables.filter(c => c.state !== 'done').length,
+            totalCrossings: stats.total,
+            geometricCrossings: geoCrossings.length,
+            freeCount: stats.perCable.filter(x => x === 0).length,
+            cables: active.map((c, i) => ({
+              id: c.id, name: c.name, sockA: c.sockA, sockB: c.sockB,
+              lockA: c.lockA, lockB: c.lockB, crossings: stats.perCable[i]
+            }))
+          };
+        },
+        applyHintMove: () => {
+          const best = findBestHintMove();
+          if (!best) return null;
+          const c = cables.find(x => x.id === best.cableId);
+          movePlugToSocket(c, best.endKey, best.toIdx);
+          return best;
         }
       };
     })();
